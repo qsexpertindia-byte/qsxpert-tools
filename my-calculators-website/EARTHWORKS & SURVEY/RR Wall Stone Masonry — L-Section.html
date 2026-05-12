@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RR Wall — L-Section Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f5f4f0;--bg2:#fff;--bg3:#f0efe9;--bg4:#e8e6de;
+  --border:#c8c4b8;--border2:#a8a49a;
+  --text:#1a1a18;--text2:#4a4a42;--text3:#888880;
+  --accent:#1a56db;--red:#dc2626;--orange:#ea580c;--green:#16a34a;
+  --mono:'JetBrains Mono',monospace;
+  --display:'Syne',sans-serif;
+  --row-chainage:#fff;--row-ngl:#fef9c3;--row-wt:#dcfce7;--row-ht:#ffe4e6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;min-height:100vh}
+/* HEADER */
+.hdr{background:var(--text);color:#fff;padding:12px 28px;display:flex;align-items:center;gap:14px}
+.hdr-icon{width:34px;height:34px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;font-family:var(--display)}
+.hdr-title{font-family:var(--display);font-size:15px;font-weight:700;letter-spacing:-.02em}
+.hdr-sub{font-size:10px;color:#888}
+.hdr-right{margin-left:auto;display:flex;gap:8px}
+/* TABS */
+.tabs{background:var(--bg2);border-bottom:2px solid var(--border);display:flex;padding:0 20px}
+.tab{padding:10px 18px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+/* LAYOUT */
+.body{display:flex;min-height:calc(100vh - 98px)}
+.sidebar{width:230px;background:var(--bg2);border-right:1px solid var(--border);padding:16px 12px;flex-shrink:0}
+.sb-title{font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3);margin-bottom:8px;padding:0 4px}
+.nav-item{padding:7px 10px;border-radius:5px;cursor:pointer;color:var(--text2);font-size:11px;margin-bottom:2px;display:flex;align-items:center;gap:8px;transition:background .15s}
+.nav-item:hover{background:var(--bg3)}
+.nav-item.active{background:#dbeafe;color:var(--accent);font-weight:600}
+.nav-num{width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0}
+.sb-sep{height:1px;background:var(--border);margin:10px 0}
+.stat-row{display:flex;justify-content:space-between;padding:3px 4px;font-size:11px;color:var(--text3)}
+.stat-val{color:var(--accent);font-weight:600}
+/* CONTENT */
+.content{flex:1;padding:20px 24px;overflow-y:auto;background:var(--bg)}
+.panel{display:none}.panel.active{display:block}
+.ptitle{font-family:var(--display);font-size:20px;font-weight:700;margin-bottom:4px;letter-spacing:-.02em}
+.psub{font-size:11px;color:var(--text3);margin-bottom:18px}
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:13px}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.ctitle{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text3)}
+.cbadge{font-size:10px;padding:2px 8px;border-radius:12px;font-weight:700}
+.cb-blue{background:#dbeafe;color:var(--accent)}.cb-green{background:#dcfce7;color:var(--green)}.cb-amber{background:#fef9c3;color:#92400e}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+/* FORM */
+.field{margin-bottom:11px}
+label.lbl{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:5px}
+input[type=number],input[type=text],select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);background:#fff}
+select option{background:#fff}
+textarea{resize:vertical;min-height:128px;line-height:1.5;font-size:11.5px}
+input[type=file]{display:none}
+.hint{font-size:10px;color:var(--text3);margin-top:3px}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:5px;font-family:var(--mono);font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--text);transition:all .15s;text-transform:uppercase;letter-spacing:.05em}
+.btn:hover{background:var(--bg4)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn-primary:hover{background:#1e40af}
+.btn-green{background:#dcfce7;border-color:var(--green);color:var(--green)}
+.btn-orange{background:#ffedd5;border-color:var(--orange);color:var(--orange)}
+.btn-red{background:#fee2e2;border-color:var(--red);color:var(--red)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.file-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:5px;cursor:pointer;border:1px dashed var(--border2);background:transparent;color:var(--text3);font-size:11px;font-family:var(--mono);transition:all .15s;margin-top:6px}
+.file-btn:hover{border-color:var(--accent);color:var(--accent);background:#dbeafe}
+/* TABLES */
+.twrap{overflow-x:auto;border-radius:6px;border:1px solid var(--border)}
+table.std{width:100%;border-collapse:collapse}
+table.std thead tr{background:var(--bg3)}
+table.std th{padding:6px 10px;font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+table.std td{padding:5px 10px;border-bottom:1px solid var(--border);font-size:11.5px;white-space:nowrap}
+table.std tr:last-child td{border-bottom:none}
+table.std tr:hover td{background:var(--bg3)}
+table.std tfoot td{background:var(--bg3);font-weight:700;color:var(--accent);border-top:1px solid var(--border2)}
+.num{text-align:right}
+/* TAGS */
+.chtags{display:flex;flex-wrap:wrap;gap:5px;min-height:28px;margin-top:8px}
+.chtag{display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border2);border-radius:20px;padding:2px 10px 2px 11px;font-size:11px;color:var(--text)}
+.chtag .rm{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;line-height:1;padding:0;width:16px;height:16px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:all .15s}
+.chtag .rm:hover{background:#fee2e2;color:var(--red)}
+/* ALERTS */
+.alert{padding:8px 12px;border-radius:5px;font-size:11.5px;margin-top:8px;display:flex;gap:8px}
+.aerr{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+.aok{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.ainfo{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin-bottom:18px}
+.mc{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:13px}
+.mc.hl{border-color:var(--accent);background:#eff6ff}
+.mc-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:5px}
+.mc-val{font-size:21px;font-weight:700;font-family:var(--display);color:var(--text);letter-spacing:-.03em}
+.mc-val .u{font-size:12px;color:var(--text3);font-family:var(--mono);font-weight:400;margin-left:2px}
+.mc.hl .mc-val{color:var(--accent)}
+.flex-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.flex-row .field{flex:1;min-width:90px;margin-bottom:0}
+/* L-SECTION */
+.lsec-wrapper{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px}
+.lsec-title-bar{background:var(--bg3);border-bottom:1px solid var(--border);padding:8px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text2);display:flex;align-items:center;justify-content:space-between}
+.lsec-legend{display:flex;gap:14px;font-size:10px;color:var(--text2)}
+.leg-item{display:flex;align-items:center;gap:5px}
+.leg-line{width:22px;height:2.5px;border-radius:2px}
+.lsec-canvas-area{background:#fff;padding:8px 0 0 0}
+.lsec-table-wrap{overflow-x:auto;border-top:2px solid var(--text)}
+.lsec-table{border-collapse:collapse;width:max-content;min-width:100%}
+.lsec-table td{border:1px solid #999;font-family:var(--mono);font-size:10px;white-space:nowrap;text-align:center;line-height:1.2}
+.lsec-table .row-label{width:80px;min-width:80px;max-width:80px;text-align:left;padding:0 5px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--bg3);color:var(--text2);position:sticky;left:0;z-index:2}
+.lsec-table .data-cell{width:52px;min-width:52px;max-width:52px;padding:2px;writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);height:52px;vertical-align:middle}
+.row-chainage .data-cell{background:var(--row-chainage);font-weight:700;color:var(--text)}
+.row-ngl .data-cell{background:var(--row-ngl);color:#92400e}
+.row-wt .data-cell{background:var(--row-wt);color:#166534}
+.row-ht .data-cell{background:var(--row-ht);color:#991b1b}
+.row-area .data-cell{background:#f3e8ff;color:#6d28d9}
+.row-vol .data-cell{background:#ecfdf5;color:#065f46}
+/* PRINT MODAL */
+#print-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center}
+#print-modal.open{display:flex}
+.pm-box{background:#fff;border-radius:10px;padding:26px 30px;width:350px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.pm-title{font-family:var(--display);font-size:16px;font-weight:700;margin-bottom:5px}
+.pm-sub{font-size:11px;color:var(--text3);margin-bottom:16px}
+.pm-checks{display:flex;flex-direction:column;gap:7px;margin-bottom:18px}
+.pm-check{display:flex;align-items:center;gap:10px;font-size:12px;cursor:pointer;padding:8px 10px;border-radius:6px;border:1px solid var(--border);transition:all .15s}
+.pm-check:hover{background:var(--bg3)}
+.pm-check input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+.pm-check.on{background:#eff6ff;border-color:var(--accent)}
+.pm-actions{display:flex;gap:10px}
+@media print{body{display:none!important}}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-icon">⊞</div>
+  <div>
+    <div class="hdr-title">RR Wall Stone Masonry — L-Section Calculator</div>
+    <div class="hdr-sub">QS Engineering Tool · Chainage Auto-Calc · Linear Interpolation · Volume Estimation</div>
+  </div>
+  <div class="hdr-right">
+    <button class="btn btn-orange" onclick="loadSample()">⊕ Sample</button>
+    <button class="btn btn-red" onclick="resetAll()">↺ Reset</button>
+    <button class="btn btn-primary" onclick="openPrintModal()">⎙ Print Report</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" id="tb0" onclick="goTab(0)">1 · Data Input</div>
+  <div class="tab" id="tb1" onclick="goTab(1)">2 · Chainages</div>
+  <div class="tab" id="tb2" onclick="goTab(2)">3 · L-Section</div>
+  <div class="tab" id="tb3" onclick="goTab(3)">4 · Report</div>
+</div>
+
+<div class="body">
+<aside class="sidebar">
+  <div class="sb-title">Workflow</div>
+  <div class="nav-item active" id="n0" onclick="goTab(0)"><span class="nav-num">1</span>Data Input</div>
+  <div class="nav-item" id="n1" onclick="goTab(1)"><span class="nav-num">2</span>Set Chainages</div>
+  <div class="nav-item" id="n2" onclick="goTab(2)"><span class="nav-num">3</span>L-Section</div>
+  <div class="nav-item" id="n3" onclick="goTab(3)"><span class="nav-num">4</span>Report</div>
+  <div class="sb-sep"></div>
+  <div class="sb-title">Quick Stats</div>
+  <div class="stat-row">NGL Points <span class="stat-val" id="sb-n">—</span></div>
+  <div class="stat-row">WT Points <span class="stat-val" id="sb-w">—</span></div>
+  <div class="stat-row">Chainages <span class="stat-val" id="sb-c">—</span></div>
+  <div class="stat-row">Total Length <span class="stat-val" id="sb-l">—</span></div>
+  <div class="stat-row">Face Area <span class="stat-val" id="sb-a">—</span></div>
+  <div class="stat-row">Volume <span class="stat-val" id="sb-v">—</span></div>
+  <div class="sb-sep"></div>
+  <div class="sb-title">Formulae</div>
+  <div style="font-size:10px;color:var(--text3);line-height:2;padding:0 4px">
+    CH = Σ√(ΔE²+ΔN²)<br>H = WT − NGL<br>A = ½(H₁+H₂)×L<br>V = A × T
+  </div>
+</aside>
+
+<main class="content">
+
+<!-- TAB 1 -->
+<div class="panel active" id="p0">
+  <div class="ptitle">Survey Data Input</div>
+  <div class="psub">Paste East / North / Level from Excel or upload .xlsx/.csv. Chainage is auto-calculated from coordinates.</div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hdr"><span class="ctitle">NGL — Ground Level</span><span class="cbadge cb-amber" id="ngl-cnt">0 pts</span></div>
+      <div class="field"><label class="lbl">East · North · NGL</label>
+        <textarea id="ngl-ta" placeholder="East	North	NGL&#10;500100.000	1200400.000	45.320&#10;..."></textarea></div>
+      <label class="file-btn" for="ngl-f">⊕ Upload .xlsx / .csv</label>
+      <input type="file" id="ngl-f" accept=".xlsx,.csv,.xls,.txt" onchange="readFile(this,'ngl')">
+      <div id="ngl-msg"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><span class="ctitle">Wall Top — Top RL</span><span class="cbadge cb-green" id="wt-cnt">0 pts</span></div>
+      <div class="field"><label class="lbl">East · North · Wall Top RL</label>
+        <textarea id="wt-ta" placeholder="East	North	WallTop&#10;500100.000	1200400.000	48.320&#10;..."></textarea></div>
+      <label class="file-btn" for="wt-f">⊕ Upload .xlsx / .csv</label>
+      <input type="file" id="wt-f" accept=".xlsx,.csv,.xls,.txt" onchange="readFile(this,'wt')">
+      <div id="wt-msg"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><span class="ctitle">Wall Parameters &amp; Parse Settings</span></div>
+    <div class="g3">
+      <div class="field"><label class="lbl">Wall Thickness (m)</label>
+        <input type="number" id="thick" value="0.60" step="0.05" min="0.05">
+        <div class="hint">Uniform — Volume = Area × T</div></div>
+      <div class="field"><label class="lbl">Header Row</label>
+        <select id="hdr-row"><option value="1">Yes — skip row 1</option><option value="0">No — data from row 1</option></select></div>
+      <div class="field"><label class="lbl">Delimiter</label>
+        <select id="delim"><option value="tab">Tab (Excel paste)</option><option value="comma">Comma</option><option value="space">Space</option></select></div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="parseData()">▶ Parse &amp; Calculate Chainages</button>
+    <button class="btn btn-orange" onclick="loadSample()">⊕ Load Sample Data</button>
+  </div>
+  <div id="parse-msg"></div>
+  <div id="raw-tables"></div>
+</div>
+
+<!-- TAB 2 -->
+<div class="panel" id="p1">
+  <div class="ptitle">Required Chainages</div>
+  <div class="psub">Add chainages individually or generate a series. Mix both — no fixed interval required.</div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-hdr"><span class="ctitle">Add Individual</span></div>
+      <div class="flex-row">
+        <div class="field"><label class="lbl">Chainage (m)</label>
+          <input type="number" id="ch-single" placeholder="e.g. 27.500" step="0.001" onkeydown="if(event.key==='Enter')addOne()"></div>
+        <button class="btn btn-primary" onclick="addOne()">+ Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><span class="ctitle">Generate Series</span></div>
+      <div class="flex-row">
+        <div class="field"><label class="lbl">From (m)</label><input type="number" id="s-from" placeholder="0" step="0.001"></div>
+        <div class="field"><label class="lbl">To (m)</label><input type="number" id="s-to" placeholder="100" step="0.001"></div>
+        <div class="field"><label class="lbl">Interval (m)</label><input type="number" id="s-int" placeholder="10" step="0.001" min="0.001"></div>
+        <button class="btn btn-green" onclick="genSeries()">Generate</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">
+      <span class="ctitle">Chainage List</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="cbadge cb-blue" id="ch-cnt-b">0</span>
+        <button class="btn btn-red" onclick="clearCh()" style="padding:3px 10px;font-size:10px">Clear All</button>
+      </div>
+    </div>
+    <div class="chtags" id="chtags"><span style="font-size:11px;color:var(--text3)">No chainages yet.</span></div>
+  </div>
+  <div class="card" id="surveyref" style="display:none">
+    <div class="card-hdr"><span class="ctitle">Survey Chainages — Reference</span></div>
+    <div id="surveyref-body" style="font-size:10.5px;color:var(--text3);line-height:2.2"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="doInterp()">▶ Interpolate &amp; Generate L-Section</button>
+  </div>
+  <div id="interp-msg"></div>
+  <div class="card" id="interp-card" style="display:none;margin-top:14px">
+    <div class="card-hdr"><span class="ctitle">Interpolated Points</span><span class="cbadge cb-green" id="interp-cnt">—</span></div>
+    <div class="twrap">
+      <table class="std">
+        <thead><tr><th>Chainage (m)</th><th class="num">NGL (m)</th><th class="num">Wall Top (m)</th><th class="num">Height (m)</th><th>Source</th></tr></thead>
+        <tbody id="interp-tb"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3 -->
+<div class="panel" id="p2">
+  <div class="ptitle">Longitudinal Section</div>
+  <div class="psub">Engineering-style L-Section with chainage &amp; level table — standard QS format.</div>
+  <div class="lsec-wrapper" id="lsec-wrapper">
+    <div class="lsec-title-bar">
+      <span>Longitudinal Section — RR Wall</span>
+      <div class="lsec-legend">
+        <div class="leg-item"><div class="leg-line" style="background:#1a56db"></div>Wall Top RL</div>
+        <div class="leg-item"><div class="leg-line" style="background:#dc2626"></div>NGL</div>
+        <div class="leg-item"><div class="leg-line" style="background:rgba(26,86,219,.15);height:12px;border:1px dashed #1a56db;border-radius:2px"></div>Masonry Area</div>
+      </div>
+    </div>
+    <div class="lsec-canvas-area">
+      <canvas id="lsec-canvas" style="display:block;width:100%"></canvas>
+    </div>
+    <div class="lsec-table-wrap">
+      <table class="lsec-table"><tbody id="lsec-dt-body"></tbody></table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hdr"><span class="ctitle">Segment-wise Area &amp; Volume</span><span class="cbadge cb-blue">A = ½(H₁+H₂)×L</span></div>
+    <div class="twrap">
+      <table class="std">
+        <thead><tr><th>Seg</th><th>Ch.Start</th><th>Ch.End</th><th class="num">Len (m)</th><th class="num">H₁ (m)</th><th class="num">H₂ (m)</th><th class="num">Avg H</th><th class="num">Area (m²)</th><th class="num">Thick</th><th class="num">Vol (m³)</th></tr></thead>
+        <tbody id="seg-tb"></tbody>
+        <tfoot id="seg-ft"></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4 -->
+<div class="panel" id="p3">
+  <div class="ptitle">Summary Report</div>
+  <div class="psub">Complete masonry estimation. Export or print.</div>
+  <div class="metrics" id="metrics"></div>
+  <div class="card">
+    <div class="card-hdr"><span class="ctitle">Full Data Table</span></div>
+    <div class="twrap">
+      <table class="std">
+        <thead><tr><th>Ch. (m)</th><th class="num">NGL (m)</th><th class="num">Wall Top (m)</th><th class="num">Height (m)</th><th class="num">Seg Area (m²)</th><th class="num">Seg Vol (m³)</th><th class="num">Cum Area (m²)</th><th class="num">Cum Vol (m³)</th></tr></thead>
+        <tbody id="rep-tb"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="expCSV()">⬇ Export CSV</button>
+    <button class="btn btn-green" onclick="expTSV()">⬇ Export TSV (Excel)</button>
+    <button class="btn" onclick="copyRep()">⎘ Copy Table</button>
+  </div>
+  <div id="exp-msg"></div>
+</div>
+
+</main>
+</div>
+
+<!-- PRINT MODAL -->
+<div id="print-modal">
+  <div class="pm-box">
+    <div class="pm-title">⎙ Print Report</div>
+    <div class="pm-sub">Choose sections to include. Opens as a new print-ready page.</div>
+    <div class="pm-checks">
+      <label class="pm-check on" id="pck0"><input type="checkbox" checked onchange="togglePck(this,0)"><span>Tab 1 — Survey Data &amp; Chainages</span></label>
+      <label class="pm-check on" id="pck1"><input type="checkbox" checked onchange="togglePck(this,1)"><span>Tab 2 — Interpolated Points</span></label>
+      <label class="pm-check on" id="pck2"><input type="checkbox" checked onchange="togglePck(this,2)"><span>Tab 3 — L-Section Drawing</span></label>
+      <label class="pm-check on" id="pck3"><input type="checkbox" checked onchange="togglePck(this,3)"><span>Tab 4 — Summary Report</span></label>
+    </div>
+    <div class="pm-actions">
+      <button class="btn btn-primary" onclick="doPrint()" style="flex:1">▶ Open &amp; Print</button>
+      <button class="btn" onclick="closePrintModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+var NG=[],WT=[],CHS=[],INTERP=[],SEGS=[];
+
+// ─── NAV ─────────────────────────────────────────────────────────────────────
+function goTab(i){
+  ['p0','p1','p2','p3'].forEach(function(id,j){document.getElementById(id).classList.toggle('active',j===i)});
+  ['tb0','tb1','tb2','tb3'].forEach(function(id,j){document.getElementById(id).classList.toggle('active',j===i)});
+  ['n0','n1','n2','n3'].forEach(function(id,j){document.getElementById(id).classList.toggle('active',j===i)});
+}
+
+// ─── FILE READ ────────────────────────────────────────────────────────────────
+function readFile(inp,t){
+  var f=inp.files[0];if(!f)return;
+  var ext=f.name.split('.').pop().toLowerCase();
+  if(ext==='csv'||ext==='txt'){
+    var r=new FileReader();r.onload=function(e){document.getElementById(t+'-ta').value=e.target.result};r.readAsText(f);
+  } else {
+    var r2=new FileReader();r2.onload=function(e){
+      try{var wb=XLSX.read(e.target.result,{type:'binary'});
+        document.getElementById(t+'-ta').value=XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]);
+        document.getElementById('delim').value='comma';
+      }catch(e2){showMsg(t+'-msg','err','Excel error: '+e2.message)}
+    };r2.readAsBinaryString(f);
+  }
+}
+
+// ─── PARSE ───────────────────────────────────────────────────────────────────
+function getDelim(){var v=document.getElementById('delim').value;return v==='tab'?'\t':v==='comma'?',':null}
+function parseRows(raw){
+  var skip=document.getElementById('hdr-row').value==='1';
+  var d=getDelim();
+  var lines=raw.trim().split(/\r?\n/).filter(function(l){return l.trim()});
+  if(skip&&lines.length>1)lines=lines.slice(1);
+  return lines.map(function(l){
+    var p=d?l.split(d):l.trim().split(/\s+/);
+    p=p.map(function(x){return x.trim().replace(/[",]/g,'')});
+    var e=+p[0],n=+p[1],rl=+p[2];
+    return(isNaN(e)||isNaN(n)||isNaN(rl))?null:{e:e,n:n,rl:rl};
+  }).filter(Boolean);
+}
+function withCH(pts){
+  var cum=0;
+  return pts.map(function(p,i){
+    var d=i===0?0:Math.sqrt(Math.pow(p.e-pts[i-1].e,2)+Math.pow(p.n-pts[i-1].n,2));
+    cum+=d;
+    return{e:p.e,n:p.n,rl:p.rl,delta:+d.toFixed(4),ch:+cum.toFixed(4)};
+  });
+}
+function parseData(){
+  var nr=document.getElementById('ngl-ta').value,wr=document.getElementById('wt-ta').value;
+  if(!nr.trim()||!wr.trim()){showMsg('parse-msg','err','Both NGL and Wall Top data required.');return}
+  var np=parseRows(nr),wp=parseRows(wr);
+  if(np.length<2){showMsg('parse-msg','err','NGL: need at least 2 valid rows. Check delimiter/header.');return}
+  if(wp.length<2){showMsg('parse-msg','err','Wall Top: need at least 2 valid rows.');return}
+  NG=withCH(np);WT=withCH(wp);
+  document.getElementById('ngl-cnt').textContent=NG.length+' pts';
+  document.getElementById('wt-cnt').textContent=WT.length+' pts';
+  var mx=NG[NG.length-1].ch;
+  document.getElementById('s-from').value='0';
+  document.getElementById('s-to').value=mx.toFixed(3);
+  document.getElementById('s-int').value=(mx/Math.max(Math.round(mx/10),1)).toFixed(3);
+  document.getElementById('raw-tables').innerHTML=mkRawCard('NGL Survey',NG)+mkRawCard('Wall Top Survey',WT);
+  document.getElementById('surveyref').style.display='block';
+  document.getElementById('surveyref-body').innerHTML=
+    '<b style="color:var(--text3)">NGL:</b> '+NG.map(function(p){return p.ch.toFixed(3)}).join(' · ')+'<br>'+
+    '<b style="color:var(--text3)">WT:</b> '+WT.map(function(p){return p.ch.toFixed(3)}).join(' · ');
+  updSB();
+  showMsg('parse-msg','ok','NGL: '+NG.length+' pts ('+mx.toFixed(3)+' m) | WT: '+WT.length+' pts ('+WT[WT.length-1].ch.toFixed(3)+' m)');
+}
+function mkRawCard(title,data){
+  var rows=data.map(function(p,i){
+    return '<tr><td>'+(i+1)+'</td><td>'+p.e.toFixed(3)+'</td><td>'+p.n.toFixed(3)+'</td><td style="font-weight:700">'+p.rl.toFixed(3)+'</td><td style="color:var(--text3)">'+(i===0?'—':p.delta.toFixed(3))+'</td><td style="color:var(--accent);font-weight:700">'+p.ch.toFixed(3)+'</td></tr>';
+  }).join('');
+  return '<div class="card" style="margin-top:13px"><div class="card-hdr"><span class="ctitle">'+title+'</span><span class="cbadge cb-green">Calculated</span></div>'+
+    '<div class="twrap"><table class="std"><thead><tr><th>#</th><th>East</th><th>North</th><th>RL (m)</th><th>ΔDist (m)</th><th>Chainage (m)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+
+// ─── CHAINAGES ────────────────────────────────────────────────────────────────
+function addOne(){
+  var v=+document.getElementById('ch-single').value;
+  if(isNaN(v))return;
+  var r=+v.toFixed(4);
+  if(CHS.indexOf(r)===-1)CHS.push(r);
+  CHS.sort(function(a,b){return a-b});renderCH();
+  document.getElementById('ch-single').value='';
+}
+function genSeries(){
+  var f=+document.getElementById('s-from').value,t=+document.getElementById('s-to').value,iv=+document.getElementById('s-int').value;
+  if(isNaN(f)||isNaN(t)||isNaN(iv)||iv<=0){showMsg('interp-msg','err','Invalid series.');return}
+  for(var c=f;c<=t+1e-6;c+=iv){var v=+c.toFixed(4);if(CHS.indexOf(v)===-1)CHS.push(v);}
+  CHS.sort(function(a,b){return a-b});renderCH();
+}
+function renderCH(){
+  var div=document.getElementById('chtags');
+  if(!CHS.length){div.innerHTML='<span style="font-size:11px;color:var(--text3)">No chainages yet.</span>';document.getElementById('ch-cnt-b').textContent='0';return}
+  div.innerHTML=CHS.map(function(c,i){return '<span class="chtag">'+c.toFixed(3)+'<button class="rm" onclick="rmCH('+i+')">×</button></span>'}).join('');
+  document.getElementById('ch-cnt-b').textContent=CHS.length;updSB();
+}
+function rmCH(i){CHS.splice(i,1);renderCH();}
+function clearCh(){CHS=[];renderCH();}
+
+// ─── INTERPOLATION ────────────────────────────────────────────────────────────
+function lerp(data,ch){
+  if(ch<=data[0].ch)return data[0].rl;
+  if(ch>=data[data.length-1].ch)return data[data.length-1].rl;
+  for(var i=0;i<data.length-1;i++){
+    if(ch>=data[i].ch&&ch<=data[i+1].ch){
+      var tt=(ch-data[i].ch)/(data[i+1].ch-data[i].ch);
+      return+(data[i].rl+tt*(data[i+1].rl-data[i].rl)).toFixed(4);
+    }
+  }
+}
+function srcLbl(ch){
+  var inN=NG.some(function(p){return Math.abs(p.ch-ch)<.001}),inW=WT.some(function(p){return Math.abs(p.ch-ch)<.001});
+  return inN&&inW?'Survey':inN||inW?'Part':'Interp';
+}
+function doInterp(){
+  if(!NG.length||!WT.length){showMsg('interp-msg','err','Parse data first.');return}
+  if(CHS.length<2){showMsg('interp-msg','err','Add at least 2 chainages.');return}
+  INTERP=CHS.map(function(ch){
+    var ngl=lerp(NG,ch),wt=lerp(WT,ch);
+    return{ch:ch,ngl:ngl,wt:wt,h:+(wt-ngl).toFixed(4),src:srcLbl(ch)};
+  });
+  calcSegs();renderInterpTable();drawLS();renderReport();
+  showMsg('interp-msg','ok',INTERP.length+' pts interpolated over '+(INTERP[INTERP.length-1].ch-INTERP[0].ch).toFixed(3)+' m');
+  document.getElementById('interp-card').style.display='block';
+  document.getElementById('interp-cnt').textContent=INTERP.length+' pts';
+  updSB();
+}
+function calcSegs(){
+  var t=+document.getElementById('thick').value||0.6;
+  SEGS=INTERP.slice(0,-1).map(function(a,i){
+    var b=INTERP[i+1],len=+(b.ch-a.ch).toFixed(4),avgH=+((a.h+b.h)/2).toFixed(4),area=+(len*avgH).toFixed(4);
+    return{n:i+1,chS:a.ch,chE:b.ch,len:len,h1:a.h,h2:b.h,avgH:avgH,area:area,t:t,vol:+(area*t).toFixed(4)};
+  });
+}
+function renderInterpTable(){
+  document.getElementById('interp-tb').innerHTML=INTERP.map(function(p){
+    var sc=p.src==='Survey'?'color:#166534;font-weight:700':p.src==='Part'?'color:#92400e':'color:var(--text3)';
+    return '<tr><td style="color:var(--accent);font-weight:700">'+p.ch.toFixed(3)+'</td><td class="num">'+p.ngl.toFixed(3)+'</td><td class="num">'+p.wt.toFixed(3)+'</td><td class="num" style="font-weight:700">'+p.h.toFixed(3)+'</td><td style="'+sc+'">'+p.src+'</td></tr>';
+  }).join('');
+}
+
+// ─── L-SECTION DRAWING ───────────────────────────────────────────────────────
+function drawLS(){
+  var canvas=document.getElementById('lsec-canvas');
+  var W=Math.max(canvas.parentElement.offsetWidth||900,900);
+  var ML=58,MR=20,MT=32,MB=20,HP=280;
+  canvas.width=W;canvas.height=HP+MT+MB;
+  canvas.style.height=(HP+MT+MB)+'px';
+  var ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,HP+MT+MB);
+  var nglV=INTERP.map(function(p){return p.ngl}),wtV=INTERP.map(function(p){return p.wt});
+  var allRL=nglV.concat(wtV),minRL=Math.min.apply(null,allRL),maxRL=Math.max.apply(null,allRL);
+  var rlRange=maxRL-minRL||1,pad=rlRange*0.18;
+  var yMin=minRL-pad,yMax=maxRL+pad,plotW=W-ML-MR;
+  var N=INTERP.length;
+  function xp(i){return ML+i/(N-1)*plotW}
+  function yp(rl){return MT+HP-(rl-yMin)/(yMax-yMin)*HP}
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,HP+MT+MB);
+  // Horizontal grid
+  var step=niceStep((yMax-yMin)/6);
+  var yStart=Math.ceil(yMin/step)*step;
+  ctx.font='9px JetBrains Mono,monospace';ctx.fillStyle='#999';ctx.textAlign='right';
+  for(var y=yStart;y<=yMax+step*.5;y+=step){
+    var ypv=yp(y);
+    ctx.strokeStyle='#e8e6de';ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(ML,ypv);ctx.lineTo(W-MR,ypv);ctx.stroke();
+    ctx.fillText(y.toFixed(2),ML-4,ypv+3);
+  }
+  // Vertical grid
+  ctx.strokeStyle='#eeece6';ctx.lineWidth=0.5;
+  for(var i=0;i<N;i++){var xpv=xp(i);ctx.beginPath();ctx.moveTo(xpv,MT);ctx.lineTo(xpv,MT+HP);ctx.stroke();}
+  // Axes
+  ctx.strokeStyle='#555';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(ML,MT);ctx.lineTo(ML,MT+HP);ctx.lineTo(W-MR,MT+HP);ctx.stroke();
+  // Datum
+  var datum=Math.floor(yMin);
+  var dpv=yp(datum);
+  ctx.strokeStyle='#bbb';ctx.lineWidth=0.8;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(ML,dpv);ctx.lineTo(W-MR,dpv);ctx.stroke();ctx.setLineDash([]);
+  ctx.font='8px JetBrains Mono,monospace';ctx.fillStyle='#bbb';ctx.textAlign='right';
+  ctx.fillText('DATUM '+datum.toFixed(1),ML-4,dpv+3);
+  // Fill area
+  ctx.beginPath();
+  for(var i=0;i<N;i++){var xpv=xp(i);i===0?ctx.moveTo(xpv,yp(nglV[i])):ctx.lineTo(xpv,yp(nglV[i]));}
+  for(var i=N-1;i>=0;i--)ctx.lineTo(xp(i),yp(wtV[i]));
+  ctx.closePath();ctx.fillStyle='rgba(26,86,219,.08)';ctx.fill();
+  // Height ticks
+  ctx.strokeStyle='rgba(234,88,12,.35)';ctx.lineWidth=0.8;ctx.setLineDash([2,3]);
+  for(var i=0;i<N;i++){ctx.beginPath();ctx.moveTo(xp(i),yp(nglV[i]));ctx.lineTo(xp(i),yp(wtV[i]));ctx.stroke();}
+  ctx.setLineDash([]);
+  // NGL line
+  ctx.strokeStyle='#dc2626';ctx.lineWidth=2;ctx.beginPath();
+  for(var i=0;i<N;i++){i===0?ctx.moveTo(xp(i),yp(nglV[i])):ctx.lineTo(xp(i),yp(nglV[i]));}ctx.stroke();
+  // WT line
+  ctx.strokeStyle='#1a56db';ctx.lineWidth=2.5;ctx.beginPath();
+  for(var i=0;i<N;i++){i===0?ctx.moveTo(xp(i),yp(wtV[i])):ctx.lineTo(xp(i),yp(wtV[i]));}ctx.stroke();
+  // Dots
+  for(var i=0;i<N;i++){dot(ctx,xp(i),yp(nglV[i]),'#dc2626',3);dot(ctx,xp(i),yp(wtV[i]),'#1a56db',3);}
+  // Y label
+  ctx.save();ctx.translate(12,MT+HP/2);ctx.rotate(-Math.PI/2);
+  ctx.font='9px JetBrains Mono,monospace';ctx.fillStyle='#777';ctx.textAlign='center';
+  ctx.fillText('REDUCED LEVEL (m)',0,0);ctx.restore();
+  buildDT();renderSegTable();
+}
+function dot(ctx,x,y,col,r){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();}
+function niceStep(rough){var mag=Math.pow(10,Math.floor(Math.log10(rough))),n=rough/mag;return mag*(n<1.5?1:n<3?2:n<7?5:10);}
+
+function buildDT(){
+  var rows=[
+    {lbl:'CHAINAGE<br>(m)',   cls:'row-chainage', fn:function(p,i){return p.ch.toFixed(3)}},
+    {lbl:'NGL<br>(m)',        cls:'row-ngl',       fn:function(p,i){return p.ngl.toFixed(3)}},
+    {lbl:'WALL TOP<br>RL (m)',cls:'row-wt',        fn:function(p,i){return p.wt.toFixed(3)}},
+    {lbl:'WALL HT<br>(m)',    cls:'row-ht',        fn:function(p,i){return p.h.toFixed(3)}},
+    {lbl:'SEG AREA<br>(m²)',  cls:'row-area',      fn:function(p,i){return i<SEGS.length?SEGS[i].area.toFixed(4):''}},
+    {lbl:'SEG VOL<br>(m³)',   cls:'row-vol',       fn:function(p,i){return i<SEGS.length?SEGS[i].vol.toFixed(4):''}},
+  ];
+  document.getElementById('lsec-dt-body').innerHTML=rows.map(function(row){
+    var cells=INTERP.map(function(p,i){return '<td class="data-cell">'+row.fn(p,i)+'</td>'}).join('');
+    return '<tr class="'+row.cls+'"><td class="row-label">'+row.lbl+'</td>'+cells+'</tr>';
+  }).join('');
+}
+function renderSegTable(){
+  var tA=0,tV=0;
+  document.getElementById('seg-tb').innerHTML=SEGS.map(function(s){
+    return '<tr><td>'+s.n+'</td><td>'+s.chS.toFixed(3)+'</td><td>'+s.chE.toFixed(3)+'</td><td class="num">'+s.len.toFixed(3)+'</td><td class="num">'+s.h1.toFixed(3)+'</td><td class="num">'+s.h2.toFixed(3)+'</td><td class="num" style="font-weight:700">'+s.avgH.toFixed(3)+'</td><td class="num" style="color:var(--accent);font-weight:700">'+s.area.toFixed(4)+'</td><td class="num">'+s.t.toFixed(2)+'</td><td class="num" style="color:var(--green);font-weight:700">'+s.vol.toFixed(4)+'</td></tr>';
+  }).join('');
+  SEGS.forEach(function(s){tA+=s.area;tV+=s.vol;});
+  var tL=SEGS.length?SEGS[SEGS.length-1].chE-SEGS[0].chS:0;
+  document.getElementById('seg-ft').innerHTML='<tr><td colspan="4">TOTAL</td><td class="num">—</td><td class="num">—</td><td class="num">'+(tA/tL||0).toFixed(3)+'</td><td class="num">'+tA.toFixed(4)+'</td><td class="num">—</td><td class="num">'+tV.toFixed(4)+'</td></tr>';
+}
+
+// ─── REPORT ──────────────────────────────────────────────────────────────────
+function renderReport(){
+  var t=+document.getElementById('thick').value||0.6;
+  var tA=SEGS.reduce(function(a,s){return a+s.area},0),tV=SEGS.reduce(function(a,s){return a+s.vol},0);
+  var tL=SEGS.length?SEGS[SEGS.length-1].chE-SEGS[0].chS:0;
+  var avgH=INTERP.reduce(function(a,p){return a+p.h},0)/INTERP.length;
+  var mxH=Math.max.apply(null,INTERP.map(function(p){return p.h}));
+  var mnH=Math.min.apply(null,INTERP.map(function(p){return p.h}));
+  document.getElementById('metrics').innerHTML=[
+    {l:'Total Chainage',v:tL.toFixed(2),u:'m',hl:false},
+    {l:'Total Face Area',v:tA.toFixed(3),u:'m²',hl:true},
+    {l:'Wall Thickness',v:t.toFixed(2),u:'m',hl:false},
+    {l:'Total Volume',v:tV.toFixed(3),u:'m³',hl:true},
+    {l:'Avg Height',v:avgH.toFixed(3),u:'m',hl:false},
+    {l:'Max/Min Height',v:mxH.toFixed(2)+'/'+mnH.toFixed(2),u:'m',hl:false},
+    {l:'Segments',v:SEGS.length,u:'nos',hl:false},
+    {l:'Interp. Points',v:INTERP.length,u:'pts',hl:false},
+  ].map(function(m){return '<div class="mc'+(m.hl?' hl':'')+'"><div class="mc-lbl">'+m.l+'</div><div class="mc-val">'+m.v+'<span class="u">'+m.u+'</span></div></div>'}).join('');
+  var cumA=0,cumV=0;
+  document.getElementById('rep-tb').innerHTML=INTERP.map(function(p,i){
+    var s=SEGS[i];if(s){cumA+=s.area;cumV+=s.vol;}
+    return '<tr><td style="color:var(--accent);font-weight:700">'+p.ch.toFixed(3)+'</td><td class="num">'+p.ngl.toFixed(3)+'</td><td class="num">'+p.wt.toFixed(3)+'</td><td class="num" style="font-weight:700">'+p.h.toFixed(3)+'</td><td class="num" style="color:var(--accent)">'+(s?s.area.toFixed(4):'—')+'</td><td class="num" style="color:var(--green)">'+(s?s.vol.toFixed(4):'—')+'</td><td class="num">'+(s?cumA.toFixed(4):'—')+'</td><td class="num">'+(s?cumV.toFixed(4):'—')+'</td></tr>';
+  }).join('');
+}
+
+// ─── SIDEBAR ─────────────────────────────────────────────────────────────────
+function updSB(){
+  document.getElementById('sb-n').textContent=NG.length||'—';
+  document.getElementById('sb-w').textContent=WT.length||'—';
+  document.getElementById('sb-c').textContent=CHS.length||'—';
+  if(SEGS.length){
+    var tL=SEGS[SEGS.length-1].chE-SEGS[0].chS;
+    document.getElementById('sb-l').textContent=tL.toFixed(2)+' m';
+    document.getElementById('sb-a').textContent=SEGS.reduce(function(a,s){return a+s.area},0).toFixed(2)+' m²';
+    document.getElementById('sb-v').textContent=SEGS.reduce(function(a,s){return a+s.vol},0).toFixed(2)+' m³';
+  }
+}
+
+// ─── ALERTS ──────────────────────────────────────────────────────────────────
+function showMsg(id,type,msg){
+  var e=document.getElementById(id);
+  e.innerHTML='<div class="alert '+(type==='err'?'aerr':type==='ok'?'aok':'ainfo')+'">'+msg+'</div>';
+  if(type==='ok')setTimeout(function(){e.innerHTML=''},5000);
+}
+
+// ─── RESET ───────────────────────────────────────────────────────────────────
+function resetAll(){
+  NG=[];WT=[];CHS=[];INTERP=[];SEGS=[];
+  document.getElementById('ngl-ta').value='';document.getElementById('wt-ta').value='';
+  document.getElementById('raw-tables').innerHTML='';
+  document.getElementById('surveyref').style.display='none';
+  document.getElementById('interp-card').style.display='none';
+  renderCH();
+  ['sb-n','sb-w','sb-c','sb-l','sb-a','sb-v'].forEach(function(id){document.getElementById(id).textContent='—'});
+  goTab(0);
+}
+
+// ─── EXPORT ──────────────────────────────────────────────────────────────────
+function expCSV(){
+  if(!INTERP.length){showMsg('exp-msg','err','No data.');return}
+  var t=+document.getElementById('thick').value||0.6;
+  var tA=SEGS.reduce(function(a,s){return a+s.area},0),tV=SEGS.reduce(function(a,s){return a+s.vol},0),tL=SEGS.length?SEGS[SEGS.length-1].chE-SEGS[0].chS:0;
+  var c='RR WALL MASONRY REPORT\nThickness,'+t+'\nTotal Length,'+tL.toFixed(3)+'\nTotal Area,'+tA.toFixed(4)+'\nTotal Volume,'+tV.toFixed(4)+'\n\nChainage,NGL,Wall Top,Height,Seg Area,Seg Vol,Cum Area,Cum Vol\n';
+  var cA=0,cV=0;
+  INTERP.forEach(function(p,i){var s=SEGS[i];if(s){cA+=s.area;cV+=s.vol;}
+    c+=p.ch.toFixed(3)+','+p.ngl.toFixed(3)+','+p.wt.toFixed(3)+','+p.h.toFixed(3)+','+(s?s.area.toFixed(4):'')+','+(s?s.vol.toFixed(4):'')+','+(s?cA.toFixed(4):'')+','+(s?cV.toFixed(4):'')+'\n';
+  });
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='RR_Wall.csv';a.click();
+  showMsg('exp-msg','ok','Exported RR_Wall.csv');
+}
+function expTSV(){
+  if(!INTERP.length){showMsg('exp-msg','err','No data.');return}
+  var tt='Chainage\tNGL\tWall Top\tHeight\tSeg Area\tSeg Vol\tCum Area\tCum Vol\n';
+  var cA=0,cV=0;
+  INTERP.forEach(function(p,i){var s=SEGS[i];if(s){cA+=s.area;cV+=s.vol;}
+    tt+=p.ch.toFixed(3)+'\t'+p.ngl.toFixed(3)+'\t'+p.wt.toFixed(3)+'\t'+p.h.toFixed(3)+'\t'+(s?s.area.toFixed(4):'')+'\t'+(s?s.vol.toFixed(4):'')+'\t'+(s?cA.toFixed(4):'')+'\t'+(s?cV.toFixed(4):'')+'\n';
+  });
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tt],{type:'text/plain'}));a.download='RR_Wall.txt';a.click();
+  showMsg('exp-msg','ok','Exported — paste into Excel.');
+}
+function copyRep(){
+  if(!INTERP.length){showMsg('exp-msg','err','No data.');return}
+  var tt='Chainage\tNGL\tWall Top\tHeight\tSeg Area\tSeg Vol\tCum Area\tCum Vol\n';
+  var cA=0,cV=0;
+  INTERP.forEach(function(p,i){var s=SEGS[i];if(s){cA+=s.area;cV+=s.vol;}
+    tt+=p.ch.toFixed(3)+'\t'+p.ngl.toFixed(3)+'\t'+p.wt.toFixed(3)+'\t'+p.h.toFixed(3)+'\t'+(s?s.area.toFixed(4):'')+'\t'+(s?s.vol.toFixed(4):'')+'\t'+(s?cA.toFixed(4):'')+'\t'+(s?cV.toFixed(4):'')+'\n';
+  });
+  navigator.clipboard.writeText(tt).then(function(){showMsg('exp-msg','ok','Copied! Paste into Excel with Ctrl+V.')});
+}
+
+// ─── PRINT SYSTEM ────────────────────────────────────────────────────────────
+var printChecks=[true,true,true,true];
+function openPrintModal(){
+  if(!INTERP.length){alert('Please complete all steps first:\n1. Parse data\n2. Add chainages\n3. Click Interpolate');return}
+  document.getElementById('print-modal').classList.add('open');
+}
+function closePrintModal(){document.getElementById('print-modal').classList.remove('open');}
+function togglePck(cb,i){
+  printChecks[i]=cb.checked;
+  cb.closest('label').classList.toggle('on',cb.checked);
+}
+
+function doPrint(){
+  closePrintModal();
+  // Capture canvas as image BEFORE opening new window
+  var canvasImg='';
+  var canvas=document.getElementById('lsec-canvas');
+  if(canvas&&canvas.width>0){
+    try{canvasImg=canvas.toDataURL('image/png',1.0);}catch(e){}
+  }
+
+  var t=+document.getElementById('thick').value||0.6;
+  var tA=SEGS.reduce(function(a,s){return a+s.area},0);
+  var tV=SEGS.reduce(function(a,s){return a+s.vol},0);
+  var tL=SEGS.length?SEGS[SEGS.length-1].chE-SEGS[0].chS:0;
+  var avgH=INTERP.length?INTERP.reduce(function(a,p){return a+p.h},0)/INTERP.length:0;
+  var mxH=INTERP.length?Math.max.apply(null,INTERP.map(function(p){return p.h})):0;
+  var mnH=INTERP.length?Math.min.apply(null,INTERP.map(function(p){return p.h})):0;
+  var dateStr=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+
+  var sections=[];
+
+  // PAGE 1 — Survey Data
+  if(printChecks[0]){
+    var nr1=NG.map(function(p,i){
+      return '<tr><td class="c">'+(i+1)+'</td><td>'+p.e.toFixed(3)+'</td><td>'+p.n.toFixed(3)+'</td><td class="b">'+p.rl.toFixed(3)+'</td><td class="r">'+(i===0?'—':p.delta.toFixed(3))+'</td><td class="r b ch">'+p.ch.toFixed(3)+'</td></tr>';
+    }).join('');
+    var wr1=WT.map(function(p,i){
+      return '<tr><td class="c">'+(i+1)+'</td><td>'+p.e.toFixed(3)+'</td><td>'+p.n.toFixed(3)+'</td><td class="b">'+p.rl.toFixed(3)+'</td><td class="r">'+(i===0?'—':p.delta.toFixed(3))+'</td><td class="r b ch">'+p.ch.toFixed(3)+'</td></tr>';
+    }).join('');
+    sections.push(
+      '<div class="page">'+
+      '<div class="ph"><div class="pt">RR Wall Stone Masonry — L-Section Calculation</div>'+
+      '<div class="ps">Thickness: '+t+' m &nbsp;|&nbsp; NGL: '+NG.length+' pts &nbsp;|&nbsp; WT: '+WT.length+' pts &nbsp;|&nbsp; Total Chainage: '+tL.toFixed(3)+' m &nbsp;|&nbsp; Date: '+dateStr+'</div></div>'+
+      '<div class="stitle">1 — Survey Data &amp; Auto Chainage</div>'+
+      '<div class="two-col">'+
+      '<div><div class="ttitle">NGL Survey — Ground Level</div>'+
+      '<table><thead><tr><th>#</th><th>East (m)</th><th>North (m)</th><th>NGL (m)</th><th class="r">ΔDist (m)</th><th class="r">Chainage (m)</th></tr></thead><tbody>'+nr1+'</tbody></table></div>'+
+      '<div><div class="ttitle">Wall Top Survey</div>'+
+      '<table><thead><tr><th>#</th><th>East (m)</th><th>North (m)</th><th>Wall Top (m)</th><th class="r">ΔDist (m)</th><th class="r">Chainage (m)</th></tr></thead><tbody>'+wr1+'</tbody></table></div>'+
+      '</div>'+
+      '<div class="fbox">Chainage = Σ√(ΔE² + ΔN²) — cumulative 2D distance from first survey point</div>'+
+      '</div>'
+    );
+  }
+
+  // PAGE 2 — Interpolated Points
+  if(printChecks[1]){
+    var chTags=CHS.map(function(c){return '<span class="chtag">'+c.toFixed(3)+'</span>'}).join(' ');
+    var ir2=INTERP.map(function(p){
+      var sc=p.src==='Survey'?'color:#166534;font-weight:700':p.src==='Part'?'color:#92400e':'color:#888';
+      return '<tr><td class="r b ch">'+p.ch.toFixed(3)+'</td><td class="r">'+p.ngl.toFixed(3)+'</td><td class="r">'+p.wt.toFixed(3)+'</td><td class="r b">'+p.h.toFixed(3)+'</td><td style="'+sc+'">'+p.src+'</td></tr>';
+    }).join('');
+    sections.push(
+      '<div class="page">'+
+      '<div class="ph"><div class="pt">RR Wall Stone Masonry — L-Section Calculation</div>'+
+      '<div class="ps">Chainages: '+CHS.length+' pts &nbsp;|&nbsp; Date: '+dateStr+'</div></div>'+
+      '<div class="stitle">2 — Required Chainages &amp; Interpolated Data</div>'+
+      '<div class="infobox"><strong>Chainages ('+CHS.length+' nos):</strong><br><div style="margin-top:6px">'+chTags+'</div></div>'+
+      '<div class="ttitle">Interpolated NGL, Wall Top &amp; Height</div>'+
+      '<table><thead><tr><th class="r">Chainage (m)</th><th class="r">NGL (m)</th><th class="r">Wall Top RL (m)</th><th class="r">Wall Height (m)</th><th>Source</th></tr></thead><tbody>'+ir2+'</tbody></table>'+
+      '<div class="fbox">Source: "Survey" = exact point, "Part" = one dataset exact, "Interp" = fully interpolated</div>'+
+      '</div>'
+    );
+  }
+
+  // PAGE 3 — L-Section
+  if(printChecks[2]){
+    // Build data table
+    var dtRowDefs=[
+      {lbl:'CHAINAGE<br>(m)',    cls:'row-chainage',fn:function(p,i){return p.ch.toFixed(3)}},
+      {lbl:'NGL<br>(m)',         cls:'row-ngl',     fn:function(p,i){return p.ngl.toFixed(3)}},
+      {lbl:'WALL TOP<br>RL (m)', cls:'row-wt',      fn:function(p,i){return p.wt.toFixed(3)}},
+      {lbl:'WALL HT<br>(m)',     cls:'row-ht',      fn:function(p,i){return p.h.toFixed(3)}},
+      {lbl:'SEG AREA<br>(m²)',   cls:'row-area',    fn:function(p,i){return i<SEGS.length?SEGS[i].area.toFixed(4):''}},
+      {lbl:'SEG VOL<br>(m³)',    cls:'row-vol',     fn:function(p,i){return i<SEGS.length?SEGS[i].vol.toFixed(4):''}},
+    ];
+    var dtHTML=dtRowDefs.map(function(row){
+      var cells=INTERP.map(function(p,i){return '<td class="dc">'+row.fn(p,i)+'</td>'}).join('');
+      return '<tr class="'+row.cls+'"><td class="rl">'+row.lbl+'</td>'+cells+'</tr>';
+    }).join('');
+
+    var segRows=SEGS.map(function(s){
+      return '<tr><td class="c">'+s.n+'</td><td class="c">'+s.chS.toFixed(3)+'</td><td class="c">'+s.chE.toFixed(3)+'</td><td class="r">'+s.len.toFixed(3)+'</td><td class="r">'+s.h1.toFixed(3)+'</td><td class="r">'+s.h2.toFixed(3)+'</td><td class="r b">'+s.avgH.toFixed(3)+'</td><td class="r b">'+s.area.toFixed(4)+'</td><td class="r">'+s.t.toFixed(2)+'</td><td class="r b">'+s.vol.toFixed(4)+'</td></tr>';
+    }).join('');
+    var segFoot='<tr class="tot"><td colspan="4" class="b">TOTAL</td><td class="r">—</td><td class="r">—</td><td class="r b">'+(tA/tL||0).toFixed(3)+'</td><td class="r b">'+tA.toFixed(4)+'</td><td class="r">—</td><td class="r b">'+tV.toFixed(4)+'</td></tr>';
+
+    var imgTag=canvasImg?'<img src="'+canvasImg+'" style="width:100%;display:block;border-bottom:2px solid #333">':'<div style="height:200px;background:#f8f8f8;display:flex;align-items:center;justify-content:center;font-size:12px;color:#888">L-Section chart — view Tab 3 in browser</div>';
+
+    sections.push(
+      '<div class="page lpage">'+
+      '<div class="ph"><div class="pt">RR Wall Stone Masonry — Longitudinal Section</div>'+
+      '<div class="ps">Length: '+tL.toFixed(3)+' m &nbsp;|&nbsp; Area: '+tA.toFixed(4)+' m² &nbsp;|&nbsp; Volume: '+tV.toFixed(4)+' m³ &nbsp;|&nbsp; T: '+t+' m &nbsp;|&nbsp; Date: '+dateStr+'</div></div>'+
+      '<div class="stitle">3 — L-Section Drawing</div>'+
+      '<div class="lsec-box">'+
+      '<div class="lleg"><span class="ll"><span class="llline" style="background:#1a56db"></span>Wall Top RL</span><span class="ll"><span class="llline" style="background:#dc2626"></span>NGL</span><span class="ll"><span class="llfill"></span>Masonry Area</span></div>'+
+      imgTag+
+      '<div style="overflow-x:auto"><table class="dtable"><tbody>'+dtHTML+'</tbody></table></div>'+
+      '</div>'+
+      '<div class="stitle" style="margin-top:14px">Segment-wise Area &amp; Volume</div>'+
+      '<table><thead><tr><th>Seg</th><th>Ch.Start</th><th>Ch.End</th><th class="r">Len (m)</th><th class="r">H₁ (m)</th><th class="r">H₂ (m)</th><th class="r">Avg H</th><th class="r">Area (m²)</th><th class="r">Thick</th><th class="r">Vol (m³)</th></tr></thead>'+
+      '<tbody>'+segRows+'</tbody><tfoot>'+segFoot+'</tfoot></table>'+
+      '</div>'
+    );
+  }
+
+  // PAGE 4 — Summary Report
+  if(printChecks[3]){
+    var cumA2=0,cumV2=0;
+    var repRows=INTERP.map(function(p,i){
+      var s=SEGS[i];if(s){cumA2+=s.area;cumV2+=s.vol;}
+      return '<tr><td class="r b ch">'+p.ch.toFixed(3)+'</td><td class="r">'+p.ngl.toFixed(3)+'</td><td class="r">'+p.wt.toFixed(3)+'</td><td class="r b">'+p.h.toFixed(3)+'</td><td class="r">'+(s?s.area.toFixed(4):'—')+'</td><td class="r">'+(s?s.vol.toFixed(4):'—')+'</td><td class="r">'+(s?cumA2.toFixed(4):'—')+'</td><td class="r">'+(s?cumV2.toFixed(4):'—')+'</td></tr>';
+    }).join('');
+    sections.push(
+      '<div class="page">'+
+      '<div class="ph"><div class="pt">RR Wall Stone Masonry — Summary Report</div>'+
+      '<div class="ps">Wall Thickness: '+t+' m &nbsp;|&nbsp; Date: '+dateStr+'</div></div>'+
+      '<div class="stitle">4 — Summary Metrics</div>'+
+      '<div class="mgrid">'+
+      '<div class="mc"><div class="ml">Total Chainage</div><div class="mv">'+tL.toFixed(2)+' <span class="mu">m</span></div></div>'+
+      '<div class="mc hl"><div class="ml">Total Face Area</div><div class="mv">'+tA.toFixed(3)+' <span class="mu">m²</span></div></div>'+
+      '<div class="mc"><div class="ml">Wall Thickness</div><div class="mv">'+t.toFixed(2)+' <span class="mu">m</span></div></div>'+
+      '<div class="mc hl"><div class="ml">Total Volume</div><div class="mv">'+tV.toFixed(3)+' <span class="mu">m³</span></div></div>'+
+      '<div class="mc"><div class="ml">Avg Height</div><div class="mv">'+avgH.toFixed(3)+' <span class="mu">m</span></div></div>'+
+      '<div class="mc"><div class="ml">Max Height</div><div class="mv">'+mxH.toFixed(3)+' <span class="mu">m</span></div></div>'+
+      '<div class="mc"><div class="ml">Min Height</div><div class="mv">'+mnH.toFixed(3)+' <span class="mu">m</span></div></div>'+
+      '<div class="mc"><div class="ml">Segments</div><div class="mv">'+SEGS.length+' <span class="mu">nos</span></div></div>'+
+      '</div>'+
+      '<div class="stitle">Full Data Table</div>'+
+      '<table><thead><tr><th class="r">Chainage (m)</th><th class="r">NGL (m)</th><th class="r">Wall Top (m)</th><th class="r">Height (m)</th><th class="r">Seg Area (m²)</th><th class="r">Seg Vol (m³)</th><th class="r">Cum Area (m²)</th><th class="r">Cum Vol (m³)</th></tr></thead><tbody>'+repRows+'</tbody></table>'+
+      '<div class="fbox">CH = Σ√(ΔE²+ΔN²) &nbsp;|&nbsp; H = WT−NGL &nbsp;|&nbsp; A = ½(H₁+H₂)×L &nbsp;|&nbsp; V = A×T</div>'+
+      '</div>'
+    );
+  }
+
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>RR Wall Report</title>'+
+  '<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">'+
+  '<style>'+
+  '*{box-sizing:border-box;margin:0;padding:0}'+
+  'body{font-family:"JetBrains Mono",monospace;font-size:10.5px;background:#fff;color:#111;line-height:1.45}'+
+  '.page{padding:14mm 14mm 12mm;page-break-after:always}'+
+  '.page:last-child{page-break-after:avoid}'+
+  '.lpage{padding:10mm 10mm 8mm}'+
+  '.ph{border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end}'+
+  '.pt{font-size:13px;font-weight:700;letter-spacing:-.01em}'+
+  '.ps{font-size:9px;color:#555;text-align:right;line-height:1.7}'+
+  '.stitle{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#333;border-bottom:1px solid #ccc;padding-bottom:5px;margin:0 0 10px}'+
+  '.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}'+
+  '.ttitle{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#555;margin-bottom:5px}'+
+  'table{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:10px}'+
+  'th{background:#f0ede8;padding:5px 7px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:1px solid #bbb;color:#444}'+
+  'td{padding:4px 7px;border:1px solid #ccc;color:#111}'+
+  'tr:nth-child(even) td{background:#faf9f7}'+
+  'tfoot tr td{background:#e8eaf0;font-weight:700;border-top:2px solid #888}'+
+  '.b{font-weight:700}.c{text-align:center}.r{text-align:right}'+
+  '.ch{color:#1a56db}.tot td{background:#e8eaf0;font-weight:700}'+
+  '.infobox{background:#f0f4ff;border:1px solid #b0c4f8;border-radius:4px;padding:9px 12px;margin-bottom:10px;font-size:10px}'+
+  '.chtag{display:inline-block;background:#e8f0fe;border:1px solid #93b4fa;border-radius:10px;padding:1px 8px;margin:2px 2px;font-size:9px}'+
+  '.fbox{background:#f8f8f4;border:1px solid #ddd;border-radius:4px;padding:7px 11px;font-size:9px;color:#666;margin-top:8px}'+
+  '.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}'+
+  '.mc{border:1px solid #ccc;border-radius:5px;padding:9px 11px;background:#fafaf8}'+
+  '.mc.hl{border-color:#1a56db;background:#eff6ff}'+
+  '.ml{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:#888;margin-bottom:4px}'+
+  '.mv{font-size:17px;font-weight:700;color:#111;line-height:1}'+
+  '.mc.hl .mv{color:#1a56db}.mu{font-size:10px;font-weight:400;color:#888}'+
+  '.lsec-box{border:1px solid #999;border-radius:4px;overflow:hidden;margin-bottom:10px}'+
+  '.lleg{background:#f0ede8;border-bottom:1px solid #ccc;padding:5px 10px;display:flex;gap:14px;font-size:9px}'+
+  '.ll{display:flex;align-items:center;gap:5px}'+
+  '.llline{width:18px;height:2.5px;border-radius:2px;display:inline-block}'+
+  '.llfill{width:18px;height:10px;background:rgba(26,86,219,.15);border:1px dashed #1a56db;display:inline-block;border-radius:2px}'+
+  '.dtable{border-collapse:collapse;width:max-content;min-width:100%}'+
+  '.dtable td{border:1px solid #888;font-family:"JetBrains Mono",monospace;font-size:9px;white-space:nowrap;text-align:center;line-height:1.2}'+
+  '.dtable .rl{width:68px;min-width:68px;text-align:left;padding:2px 4px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#f0ede8;color:#444;white-space:normal}'+
+  '.dtable .dc{width:46px;min-width:46px;padding:2px;writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);height:46px;vertical-align:middle}'+
+  '.dtable .row-chainage .dc{background:#fff;font-weight:700;color:#111}'+
+  '.dtable .row-ngl .dc{background:#fef9c3;color:#92400e}'+
+  '.dtable .row-wt .dc{background:#dcfce7;color:#166534}'+
+  '.dtable .row-ht .dc{background:#ffe4e6;color:#991b1b}'+
+  '.dtable .row-area .dc{background:#f3e8ff;color:#6d28d9}'+
+  '.dtable .row-vol .dc{background:#ecfdf5;color:#065f46}'+
+  '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.page{padding:10mm 12mm 8mm}.lpage{padding:8mm 8mm 6mm}}'+
+  '</style></head><body>'+
+  sections.join('\n')+
+  '<script>window.onload=function(){document.fonts.ready.then(function(){window.focus();setTimeout(function(){window.print();},700);});};<\/script>'+
+  '</body></html>';
+
+  var pw=window.open('','_blank','width=1200,height=900,scrollbars=yes');
+  pw.document.open();
+  pw.document.write(html);
+  pw.document.close();
+}
+
+// ─── SAMPLE DATA ─────────────────────────────────────────────────────────────
+function loadSample(){
+  document.getElementById('ngl-ta').value='East\tNorth\tNGL\n500100.000\t1200400.000\t45.320\n500118.500\t1200425.300\t45.150\n500145.200\t1200458.600\t44.980\n500178.900\t1200498.200\t44.750\n500215.400\t1200542.100\t44.520\n500258.700\t1200591.800\t44.310\n500298.100\t1200635.500\t44.120\n500342.600\t1200683.400\t43.950';
+  document.getElementById('wt-ta').value='East\tNorth\tWallTop\n500100.000\t1200400.000\t48.320\n500118.500\t1200425.300\t48.050\n500145.200\t1200458.600\t47.820\n500178.900\t1200498.200\t47.600\n500215.400\t1200542.100\t47.420\n500258.700\t1200591.800\t47.250\n500298.100\t1200635.500\t47.100\n500342.600\t1200683.400\t46.950';
+  document.getElementById('hdr-row').value='1';
+  document.getElementById('delim').value='tab';
+  document.getElementById('thick').value='0.60';
+  parseData();
+  setTimeout(function(){
+    CHS=[];
+    var mx=NG[NG.length-1].ch;
+    for(var c=0;c<=mx+.001;c+=10)CHS.push(+c.toFixed(3));
+    CHS.sort(function(a,b){return a-b});renderCH();
+    goTab(1);
+    setTimeout(function(){doInterp();},150);
+  },300);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rebar Cut Optimizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1eb;
+    --surface: #ffffff;
+    --surface2: #f9f7f3;
+    --border: #d4cfc4;
+    --border-strong: #b0a898;
+    --text: #1a1714;
+    --text-muted: #6b6459;
+    --accent: #c8401a;
+    --accent-light: #fdf0eb;
+    --accent2: #2d6a4f;
+    --accent2-light: #eaf3ee;
+    --yellow: #e8a020;
+    --yellow-light: #fdf6e3;
+    --stripe: #f0ede6;
+    --radius: 4px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08), 0 0 0 1px var(--border);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Barlow', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ---- HEADER ---- */
+  .header {
+    background: var(--text);
+    color: #f4f1eb;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .header-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .header-icon svg { width: 20px; height: 20px; fill: white; }
+  .header h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #f4f1eb;
+  }
+  .header-sub {
+    font-size: 11px;
+    font-weight: 400;
+    color: #9e9589;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .btn-print {
+    background: transparent;
+    border: 1px solid #4a4540;
+    color: #c8c0b4;
+    padding: 7px 18px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: var(--radius);
+    transition: all 0.15s;
+  }
+  .btn-print:hover { background: #2a2520; color: #f4f1eb; border-color: #6b6459; }
+
+  /* ---- LAYOUT ---- */
+  .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+
+  /* ---- PANELS ---- */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .panel-header {
+    background: var(--text);
+    color: #f4f1eb;
+    padding: 10px 20px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-header .badge {
+    background: var(--accent);
+    color: white;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    letter-spacing: 0.06em;
+  }
+  .panel-body { padding: 20px; }
+
+  /* ---- PARAMETERS ROW ---- */
+  .params-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 16px; }
+  .field-group { display: flex; flex-direction: column; gap: 5px; }
+  .field-group label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .field-group input, .field-group select {
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    padding: 8px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  .field-group input:focus { border-color: var(--accent); background: white; }
+  .field-hint { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ---- TAB BAR ---- */
+  .tab-bar {
+    display: flex;
+    border-bottom: 2px solid var(--border);
+    background: var(--surface2);
+    padding: 0 20px;
+    gap: 0;
+  }
+  .tab-btn {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 12px 20px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.15s;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+  .tab-content { display: none; padding: 20px; }
+  .tab-content.active { display: block; }
+
+  /* ---- INPUT TABLE ---- */
+  .input-toolbar {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .btn {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 7px 16px; border-radius: var(--radius);
+    border: none; cursor: pointer; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #a83314; }
+  .btn-secondary { background: var(--text); color: #f4f1eb; }
+  .btn-secondary:hover { background: #332e28; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+  .btn-ghost:hover { border-color: var(--border-strong); color: var(--text); background: var(--stripe); }
+  .btn-green { background: var(--accent2); color: white; }
+  .btn-green:hover { background: #1e5238; }
+  .btn-danger { background: transparent; border: 1px solid #e57373; color: #c62828; font-size: 11px; padding: 5px 10px; }
+  .btn-danger:hover { background: #fef2f2; }
+
+  .data-table-wrap { overflow-x: auto; }
+  .data-table {
+    width: 100%; border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .data-table th {
+    background: var(--text); color: #c8c0b4;
+    padding: 8px 10px; text-align: left;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 4px 6px; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .data-table tr:nth-child(even) td { background: var(--stripe); }
+  .data-table input {
+    width: 100%; border: 1px solid transparent; background: transparent;
+    padding: 4px 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--text); outline: none; border-radius: 2px;
+    transition: border-color 0.1s, background 0.1s;
+  }
+  .data-table input:focus { border-color: var(--accent); background: white; }
+  .data-table select {
+    border: 1px solid transparent; background: transparent;
+    padding: 4px 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--text); outline: none; border-radius: 2px; cursor: pointer;
+    width: 100%;
+  }
+  .data-table select:focus { border-color: var(--accent); background: white; }
+  .del-row-btn {
+    background: none; border: none; cursor: pointer;
+    color: #ccc; font-size: 16px; line-height: 1; padding: 2px 4px;
+    transition: color 0.1s;
+  }
+  .del-row-btn:hover { color: var(--accent); }
+
+  /* CSV area */
+  .csv-area {
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .csv-textarea {
+    width: 100%; height: 180px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--text); background: var(--surface2); resize: vertical; outline: none;
+  }
+  .csv-textarea:focus { border-color: var(--accent); background: white; }
+  .file-drop {
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    background: var(--surface2);
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .file-drop:hover, .file-drop.drag-over { border-color: var(--accent); background: var(--accent-light); }
+  .file-drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .file-drop-text { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+  .file-drop-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* ---- RUN BUTTON ---- */
+  .run-bar {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px;
+    background: var(--surface2);
+    border-top: 1px solid var(--border);
+  }
+  .btn-run {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px; font-weight: 800;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 12px 40px; border-radius: var(--radius);
+    border: none; cursor: pointer;
+    background: var(--accent); color: white;
+    transition: all 0.15s;
+  }
+  .btn-run:hover { background: #a83314; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(200,64,26,0.3); }
+  .run-note { font-size: 12px; color: var(--text-muted); }
+
+  /* ---- STAT CARDS ---- */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  }
+  .stat-card.red::before { background: var(--accent); }
+  .stat-card.green::before { background: var(--accent2); }
+  .stat-card.yellow::before { background: var(--yellow); }
+  .stat-card.dark::before { background: var(--text); }
+  .stat-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 4px;
+  }
+  .stat-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px; font-weight: 700; color: var(--text); line-height: 1;
+  }
+  .stat-unit { font-size: 12px; font-weight: 400; color: var(--text-muted); margin-left: 2px; }
+
+  /* ---- OUTPUT TABLES ---- */
+  .out-section { margin-bottom: 28px; }
+  .out-section-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 8px 0; margin-bottom: 8px;
+    border-bottom: 2px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .out-section-title .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); flex-shrink: 0;
+  }
+
+  .out-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .out-table th {
+    background: var(--stripe); color: var(--text-muted);
+    padding: 7px 10px; text-align: left;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    border-bottom: 2px solid var(--border);
+  }
+  .out-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .out-table tr:hover td { background: var(--stripe); }
+  .out-table .reuse-row td { background: var(--accent2-light); }
+  .out-table .reuse-row:hover td { filter: brightness(0.97); }
+  .tag {
+    display: inline-block;
+    padding: 2px 7px; border-radius: 2px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+  }
+  .tag-yes { background: var(--accent2-light); color: var(--accent2); }
+  .tag-no { background: var(--accent-light); color: var(--accent); }
+  .tag-reuse { background: var(--yellow-light); color: #8a6010; }
+
+  /* ---- BAR DIAGRAM ---- */
+  .diagram-wrap { overflow-x: auto; }
+  .dia-group { margin-bottom: 20px; }
+  .dia-group-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-width: 600px; }
+  .bar-id {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--text-muted); width: 90px; flex-shrink: 0; text-align: right;
+  }
+  .bar-visual { flex: 1; height: 28px; background: var(--stripe); border: 1px solid var(--border); border-radius: 2px; position: relative; overflow: hidden; display: flex; }
+  .bar-seg {
+    height: 100%; display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    border-right: 2px solid rgba(255,255,255,0.3);
+    overflow: hidden; white-space: nowrap; padding: 0 4px;
+    transition: opacity 0.1s;
+  }
+  .bar-seg:last-child { border-right: none; }
+  .seg-used { background: var(--accent); color: white; }
+  .seg-reuse { background: var(--yellow); color: #2a1800; }
+  .seg-waste { background: var(--border); color: var(--text-muted); }
+  .bar-pct {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+    width: 46px; flex-shrink: 0; color: var(--text-muted);
+  }
+
+  /* ---- SUMMARY TABLE ---- */
+  .sum-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .sum-table th {
+    background: var(--text); color: #c8c0b4;
+    padding: 8px 12px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-align: left;
+  }
+  .sum-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .sum-table tr:nth-child(even) td { background: var(--stripe); }
+  .util-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; width: 100px; }
+  .util-fill { height: 100%; border-radius: 4px; }
+
+  /* ---- FILTER BAR ---- */
+  .filter-bar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px;
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .filter-input {
+    border: 1px solid var(--border); background: white;
+    padding: 6px 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--text); border-radius: var(--radius); outline: none; width: 200px;
+    transition: border-color 0.15s;
+  }
+  .filter-input:focus { border-color: var(--accent); }
+  .filter-select {
+    border: 1px solid var(--border); background: white;
+    padding: 6px 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--text); border-radius: var(--radius); outline: none; cursor: pointer;
+  }
+  .filter-select:focus { border-color: var(--accent); }
+  .view-toggle { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .vtbtn {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 6px 12px; border: none; background: white; color: var(--text-muted);
+    cursor: pointer; transition: all 0.12s; border-right: 1px solid var(--border);
+  }
+  .vtbtn:last-child { border-right: none; }
+  .vtbtn.active { background: var(--text); color: #f4f1eb; }
+  .vtbtn:hover:not(.active) { background: var(--stripe); color: var(--text); }
+
+  /* ---- STRUCTURE COLOR SWATCH ---- */
+  .struct-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11px;
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .struct-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* row color stripe via data attribute */
+  .out-table tr[data-sc] td:first-child { border-left: 3px solid; }
+
+  /* ---- GROUPED VIEW ---- */
+  .bar-group-card {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 10px; overflow: hidden;
+  }
+  .bar-group-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; cursor: pointer;
+    background: var(--stripe); border-bottom: 1px solid var(--border);
+    user-select: none; transition: background 0.1s;
+  }
+  .bar-group-header:hover { background: #e6e2da; }
+  .bar-group-title {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 800;
+    letter-spacing: 0.08em; text-transform: uppercase; flex: 1;
+  }
+  .bar-group-meta { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+  .bar-group-chevron { font-size: 12px; color: var(--text-muted); transition: transform 0.2s; }
+  .bar-group-card.open .bar-group-chevron { transform: rotate(90deg); }
+  .bar-group-body { display: none; }
+  .bar-group-card.open .bar-group-body { display: block; }
+  .bar-group-cuts {
+    width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .bar-group-cuts th {
+    background: var(--surface2); color: var(--text-muted);
+    padding: 5px 12px; text-align: left;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; border-bottom: 1px solid var(--border);
+  }
+  .bar-group-cuts td { padding: 5px 12px; border-bottom: 1px solid var(--border); }
+  .bar-group-cuts tr:last-child td { border-bottom: none; }
+  .bar-mini-visual {
+    height: 14px; background: var(--border); border-radius: 2px; overflow: hidden;
+    display: flex; width: 180px; flex-shrink: 0;
+  }
+  .bar-mini-seg { height: 100%; }
+
+  /* ---- BAR TAGS ---- */
+  .tags-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .bar-tag {
+    border: 2px solid var(--text); border-radius: 6px; overflow: hidden;
+    background: white; page-break-inside: avoid;
+  }
+  .bar-tag-header {
+    background: var(--text); color: #f4f1eb;
+    padding: 6px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .bar-tag-id {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 800;
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .bar-tag-dia {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
+    background: var(--accent); color: white; padding: 2px 8px; border-radius: 3px;
+  }
+  .bar-tag-body { padding: 8px 10px; }
+  .bar-tag-struct {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .bar-tag-cuts { display: flex; flex-direction: column; gap: 3px; }
+  .bar-tag-cut-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    padding: 2px 0; border-bottom: 1px dashed var(--border);
+  }
+  .bar-tag-cut-row:last-child { border-bottom: none; }
+  .bar-tag-cut-len { font-weight: 700; color: var(--text); }
+  .bar-tag-cut-mark { color: var(--text-muted); font-size: 10px; }
+  .bar-tag-footer {
+    background: var(--surface2); padding: 5px 10px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid var(--border);
+  }
+  .bar-tag-waste { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-muted); }
+  .bar-tag-util { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; }
+  .bar-tag-visual { height: 8px; background: var(--border); border-radius: 2px; overflow: hidden; display: flex; margin: 6px 0; }
+
+  @media print {
+    .tags-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .bar-tag { border-width: 1.5px; }
+    .bar-group-card.open .bar-group-body { display: block !important; }
+  }
+
+  /* ---- ENHANCED DIAGRAM ---- */
+  .bar-seg-inner {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; padding: 0 3px; overflow: hidden; pointer-events: none;
+  }
+  .seg-cut-len {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+    color: white; white-space: nowrap; line-height: 1.1;
+  }
+  .seg-bar-mark {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 9px; font-weight: 600;
+    color: rgba(255,255,255,0.75); white-space: nowrap; letter-spacing: 0.03em; line-height: 1.1;
+  }
+  .bar-seg.dim { opacity: 0.18; }
+  .bar-seg.highlight { outline: 2px solid white; outline-offset: -2px; z-index: 1; }
+  .bar-row { height: 38px; }
+  .bar-visual { height: 38px; }
+  .bar-seg { height: 38px; }
+  .dia-group-label {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .dia-group-label .dia-bar-count {
+    font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;
+  }
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state .big-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state p { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* ---- DIVIDER ---- */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* ---- PRINT ---- */
+  @media print {
+    body { background: white; }
+    .header { background: #1a1714 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print { display: none !important; }
+    .panel { box-shadow: none; page-break-inside: avoid; }
+    .panel-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .stat-card::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .out-table th, .sum-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .bar-seg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .reuse-row td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .results-section { display: block !important; }
+  }
+
+  /* ---- MISC ---- */
+  .hidden { display: none; }
+  .results-section { display: none; }
+  .results-section.visible { display: block; }
+
+  .tag-pill {
+    display: inline-block;
+    background: var(--accent);
+    color: white;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    padding: 2px 8px; border-radius: 10px;
+    margin-left: 6px;
+  }
+
+  .alert {
+    padding: 10px 14px; border-radius: var(--radius);
+    font-size: 13px; margin-bottom: 12px;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .alert-warn { background: var(--yellow-light); border: 1px solid #e8a020; color: #7a5000; }
+  .alert-info { background: var(--accent2-light); border: 1px solid #2d6a4f; color: #1e4534; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24"><rect x="2" y="10" width="20" height="3" rx="1"/><rect x="2" y="15" width="20" height="3" rx="1"/><rect x="6" y="5" width="3" height="18" rx="1"/><rect x="15" y="5" width="3" height="18" rx="1"/></svg>
+    </div>
+    <div>
+      <div class="header h1" style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#f4f1eb;">Rebar Cut Optimizer</div>
+      <div class="header-sub">Steel Cutting Schedule &amp; Wastage Minimizer</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <button class="btn-print no-print" onclick="exportCSV()" style="border-color:#3a5a40;color:#8bc4a0;">⬇ CSV</button>
+    <button class="btn-print no-print" onclick="exportExcel()" style="border-color:#3a5a40;color:#8bc4a0;">⬇ Excel</button>
+    <button class="btn-print no-print" onclick="window.print()">⎙ Print / PDF</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- PARAMETERS -->
+  <div class="panel no-print">
+    <div class="panel-header">
+      Parameters
+      <span class="badge">Required</span>
+    </div>
+    <div class="panel-body">
+      <div class="params-grid">
+        <div class="field-group">
+          <label>Standard Bar Length (mm)</label>
+          <input type="number" id="stdLen" value="12000" min="1000" step="500">
+          <div class="field-hint">Typical: 12000 mm (12 m)</div>
+        </div>
+        <div class="field-group">
+          <label>Min. Usable Offcut (mm)</label>
+          <input type="number" id="minOffcut" value="500" min="0" step="100">
+          <div class="field-hint">Offcuts shorter than this are treated as waste</div>
+        </div>
+        <div class="field-group">
+          <label>Blade Kerf / Saw Loss (mm)</label>
+          <input type="number" id="kerf" value="3" min="0" step="1">
+          <div class="field-hint">Deducted per cut. 0 = ignore.</div>
+        </div>
+        <div class="field-group">
+          <label>Project / Report Title</label>
+          <input type="text" id="projTitle" value="Project — Rebar Cutting List">
+          <div class="field-hint">Appears on printed report</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INPUT DATA -->
+  <div class="panel no-print">
+    <div class="panel-header">Input Data</div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('manual')">Manual Entry</button>
+      <button class="tab-btn" onclick="switchTab('csv')">CSV / Paste</button>
+    </div>
+
+    <!-- MANUAL TAB -->
+    <div id="tab-manual" class="tab-content active">
+      <div class="input-toolbar">
+        <button class="btn btn-secondary" onclick="addRow()">+ Add Row</button>
+        <button class="btn btn-ghost" onclick="addRows5()">+ 5 Rows</button>
+        <button class="btn btn-ghost" onclick="loadSample()">Load Sample Data</button>
+        <button class="btn btn-danger" onclick="clearTable()">Clear All</button>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table" id="inputTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Structure Element</th>
+              <th>Bar Mark</th>
+              <th>Dia (mm)</th>
+              <th>Cut Length (mm)</th>
+              <th>Qty (nos)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="inputBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CSV TAB -->
+    <div id="tab-csv" class="tab-content">
+      <div class="csv-area">
+        <div class="alert alert-info">
+          <span>ℹ</span>
+          <span>Columns: <strong>Structure, BarMark, Dia, CutLength, Qty</strong> — first row is header. Paste CSV text below or drop a CSV file.</span>
+        </div>
+        <div class="file-drop" id="fileDrop">
+          <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.txt" onchange="handleFile(event)">
+          <div class="file-drop-text">Drop CSV file here or click to browse</div>
+          <div class="file-drop-sub">Accepts .csv / .txt. For Excel, save as CSV first.</div>
+        </div>
+        <textarea class="csv-textarea" id="csvText" placeholder="Structure,BarMark,Dia,CutLength,Qty&#10;Column-C1,B1,16,3200,12&#10;Column-C1,B2,16,4500,8&#10;Beam-B1,B3,12,2800,20"></textarea>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-primary" onclick="parseCSV()">Parse &amp; Import</button>
+          <button class="btn btn-ghost" onclick="switchTab('manual')">View as Table</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RUN -->
+    <div class="run-bar">
+      <button class="btn-run" onclick="runOptimizer()">▶ Run Optimizer</button>
+      <span class="run-note">Applies first-fit decreasing algorithm with offcut reuse</span>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-section" id="resultsSection">
+
+    <!-- STAT CARDS -->
+    <div class="stat-grid" id="statGrid"></div>
+
+    <!-- CUTTING SCHEDULE -->
+    <div class="panel">
+      <div class="panel-header">
+        Cutting Schedule
+        <span id="schedBadge" class="badge"></span>
+      </div>
+      <div class="panel-body">
+
+        <!-- FILTER + VIEW TOOLBAR -->
+        <div class="filter-bar no-print">
+          <div class="filter-group">
+            <label class="filter-label">🔍 Search</label>
+            <input type="text" id="filterSearch" class="filter-input" placeholder="Bar ID, bar mark, structure…" oninput="applyFilters()">
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Structure</label>
+            <select id="filterStruct" class="filter-select" onchange="applyFilters()">
+              <option value="">All</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Dia (mm)</label>
+            <select id="filterDia" class="filter-select" onchange="applyFilters()">
+              <option value="">All</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">View</label>
+            <div class="view-toggle">
+              <button id="btnFlat"    class="vtbtn active" onclick="setView('flat')">Flat</button>
+              <button id="btnGrouped" class="vtbtn"        onclick="setView('grouped')">Grouped by Bar</button>
+            </div>
+          </div>
+          <div class="filter-group" id="expandCollapseCtrl" style="display:none;">
+            <label class="filter-label">Grouped</label>
+            <div class="view-toggle">
+              <button class="vtbtn" onclick="expandCollapseAll(true)">Expand All</button>
+              <button class="vtbtn" onclick="expandCollapseAll(false)">Collapse All</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Type</label>
+            <div class="view-toggle">
+              <button id="btnAll"    class="vtbtn active" onclick="setTypeFilter('all')">All</button>
+              <button id="btnNew"    class="vtbtn"        onclick="setTypeFilter('new')">New</button>
+              <button id="btnReuse"  class="vtbtn"        onclick="setTypeFilter('reuse')">Reuse</button>
+            </div>
+          </div>
+          <button class="btn btn-ghost" style="align-self:flex-end;" onclick="clearFilters()">✕ Clear</button>
+        </div>
+
+        <!-- LEGEND -->
+        <div style="display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap;" class="no-print" id="structLegend"></div>
+
+        <!-- RESULT COUNT -->
+        <div id="filterCount" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;"></div>
+
+        <!-- FLAT TABLE -->
+        <div id="viewFlat">
+          <div class="data-table-wrap">
+            <table class="out-table" id="schedTable">
+              <thead>
+                <tr>
+                  <th style="width:14px;"></th>
+                  <th>Parent Bar ID</th>
+                  <th>Structure</th>
+                  <th>Dia (mm)</th>
+                  <th>Bar Mark</th>
+                  <th>Cut Lengths (mm)</th>
+                  <th>Used (mm)</th>
+                  <th>Waste / Rem. (mm)</th>
+                  <th>Offcut Usable</th>
+                </tr>
+              </thead>
+              <tbody id="schedBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- GROUPED VIEW -->
+        <div id="viewGrouped" style="display:none;">
+          <div id="groupedBody"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- BAR TAGS -->
+    <div class="panel" id="barTagsPanel">
+      <div class="panel-header">
+        Bar Tags — Print &amp; Attach to Physical Bars
+        <div style="display:flex;gap:8px;" class="no-print">
+          <select id="tagFilterDia" class="filter-select" style="font-size:11px;padding:3px 8px;" onchange="renderTags()">
+            <option value="">All Dia</option>
+          </select>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;" onclick="window.print()">⎙ Print Tags</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="tagsWrap" class="tags-grid"></div>
+      </div>
+    </div>
+
+    <!-- VISUAL DIAGRAM -->
+    <div class="panel">
+      <div class="panel-header">
+        Bar Diagram — Visual Cutting Layout
+        <div class="no-print" style="display:flex;gap:8px;align-items:center;">
+          <select id="diagFilterStruct" class="filter-select" style="font-size:11px;padding:4px 8px;" onchange="renderDiagram()">
+            <option value="">All Structures</option>
+          </select>
+          <select id="diagFilterDia" class="filter-select" style="font-size:11px;padding:4px 8px;" onchange="renderDiagram()">
+            <option value="">All Dia</option>
+          </select>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;" onclick="diagClearFilters()">✕ Clear</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <!-- diagram legend -->
+        <div id="diagLegend" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;"></div>
+        <!-- result info when filtered -->
+        <div id="diagInfo" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;"></div>
+        <div class="diagram-wrap" id="diagramWrap"></div>
+      </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="panel">
+      <div class="panel-header">Summary by Diameter</div>
+      <div class="panel-body">
+        <table class="sum-table" id="summaryTable">
+          <thead>
+            <tr>
+              <th>Dia (mm)</th>
+              <th>Bars Used</th>
+              <th>Offcuts Reused</th>
+              <th>Total Used (mm)</th>
+              <th>Total Waste (mm)</th>
+              <th>Reused Len (mm)</th>
+              <th>Utilization</th>
+            </tr>
+          </thead>
+          <tbody id="summaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+</div><!-- /container -->
+
+<script>
+// ===================== STATE =====================
+let rowCount = 0;
+const DIA_OPTIONS = [8,10,12,16,20,25,28,32,36,40];
+let _lastResults = [];
+let _lastSummary = {};
+
+// ===================== TABS =====================
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  const tabs = document.querySelectorAll('.tab-btn');
+  if (name === 'manual') tabs[0].classList.add('active');
+  else tabs[1].classList.add('active');
+}
+
+// ===================== TABLE =====================
+function addRow(structure='', barMark='', dia='', cut='', qty='') {
+  rowCount++;
+  const tbody = document.getElementById('inputBody');
+  const tr = document.createElement('tr');
+  const diaOpts = DIA_OPTIONS.map(d =>
+    `<option value="${d}" ${String(d) === String(dia) ? 'selected' : ''}>${d}</option>`
+  ).join('');
+  tr.innerHTML = `
+    <td style="color:var(--text-muted);font-size:11px;text-align:center;width:28px;">${rowCount}</td>
+    <td><input type="text" value="${structure}" placeholder="e.g. Col-C1"></td>
+    <td><input type="text" value="${barMark}" placeholder="B${rowCount}"></td>
+    <td><select>${diaOpts}</select></td>
+    <td><input type="number" value="${cut}" placeholder="e.g. 3200" min="1"></td>
+    <td><input type="number" value="${qty}" placeholder="e.g. 10" min="1"></td>
+    <td><button class="del-row-btn" onclick="this.closest('tr').remove()">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+}
+
+function addRows5() { for (let i=0;i<5;i++) addRow(); }
+
+function clearTable() {
+  if (!confirm('Clear all rows?')) return;
+  document.getElementById('inputBody').innerHTML = '';
+  rowCount = 0;
+}
+
+function loadSample() {
+  document.getElementById('inputBody').innerHTML = '';
+  rowCount = 0;
+  const sample = [
+    ['Column-C1','B1','16','3200','12'],
+    ['Column-C1','B2','16','4500','8'],
+    ['Column-C1','B3','16','2800','6'],
+    ['Beam-B1',  'B4','12','2400','20'],
+    ['Beam-B1',  'B5','12','3600','10'],
+    ['Beam-B1',  'B6','12','1800','15'],
+    ['Slab-S1',  'B7','20','5500','6'],
+    ['Slab-S1',  'B8','20','3100','8'],
+  ];
+  sample.forEach(r => addRow(r[0], r[1], r[2], r[3], r[4]));
+}
+
+function getTableData() {
+  const rows = [];
+  document.querySelectorAll('#inputBody tr').forEach(tr => {
+    const tds = tr.querySelectorAll('td');
+    const structure = tds[1].querySelector('input').value.trim();
+    const barMark  = tds[2].querySelector('input').value.trim();
+    const dia      = tds[3].querySelector('select').value.trim();
+    const cut      = parseFloat(tds[4].querySelector('input').value);
+    const qty      = parseInt(tds[5].querySelector('input').value);
+    if (!isNaN(cut) && cut > 0 && !isNaN(qty) && qty > 0) {
+      rows.push({ structure: structure || '—', barMark: barMark || 'NA', dia: dia || 'NA', cut, qty });
+    }
+  });
+  return rows;
+}
+
+// ===================== CSV =====================
+function parseCSV() {
+  const raw = document.getElementById('csvText').value.trim();
+  if (!raw) { alert('No CSV text found.'); return; }
+  const lines = raw.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) { alert('Need at least 1 header row + 1 data row.'); return; }
+
+  const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+  function findCol(keywords) {
+    return headers.findIndex(h => keywords.some(k => h.includes(k)));
+  }
+  const cStruct = findCol(['struct', 'element', 'member', 'component']);
+  const cBar    = findCol(['bar', 'mark']);
+  const cDia    = findCol(['dia']);
+  const cCut    = findCol(['cut', 'length', 'len']);
+  const cQty    = findCol(['qty', 'nos', 'quantity', 'count']);
+
+  if (cCut === -1) { alert('Cannot find CutLength column. Ensure header includes "CutLength" or "Length".'); return; }
+  if (cQty === -1) { alert('Cannot find Qty column.'); return; }
+
+  document.getElementById('inputBody').innerHTML = '';
+  rowCount = 0;
+  let imported = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(',').map(c => c.trim());
+    const structure = cStruct >= 0 ? (cols[cStruct] || '') : '';
+    const barMark   = cBar    >= 0 ? (cols[cBar]    || '') : '';
+    const dia       = cDia    >= 0 ? (cols[cDia]    || '') : '';
+    const cut  = parseFloat(cols[cCut]);
+    const qty  = parseInt(cols[cQty]);
+    if (!isNaN(cut) && cut > 0 && !isNaN(qty) && qty > 0) {
+      addRow(structure, barMark, dia, cut, qty);
+      imported++;
+    }
+  }
+  alert(`Imported ${imported} rows. Switch to Manual Entry tab to review.`);
+  switchTab('manual');
+}
+
+function handleFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('csvText').value = e.target.result;
+    parseCSV();
+  };
+  reader.readAsText(file);
+}
+
+// drag-drop
+const fd = document.getElementById('fileDrop');
+fd.addEventListener('dragover', e => { e.preventDefault(); fd.classList.add('drag-over'); });
+fd.addEventListener('dragleave', () => fd.classList.remove('drag-over'));
+fd.addEventListener('drop', e => {
+  e.preventDefault(); fd.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = ev => { document.getElementById('csvText').value = ev.target.result; parseCSV(); };
+    reader.readAsText(file);
+  }
+});
+
+// ===================== OPTIMIZER =====================
+function runOptimizer() {
+  const stdLen = parseFloat(document.getElementById('stdLen').value);
+  const minOffcut = parseFloat(document.getElementById('minOffcut').value) || 0;
+  const kerf = parseFloat(document.getElementById('kerf').value) || 0;
+
+  if (!stdLen || stdLen <= 0) { alert('Set a valid Standard Bar Length.'); return; }
+
+  let data = getTableData();
+  if (data.length === 0) { alert('No valid data rows found. Add data in the table first.'); return; }
+
+  // convert metres -> mm if small
+  data = data.map(d => ({
+    ...d,
+    cut: d.cut < 10 ? d.cut * 1000 : d.cut
+  }));
+
+  // Sort by dia, then by cut length desc (FFD)
+  const diaGroups = {};
+  data.forEach(d => {
+    if (!diaGroups[d.dia]) diaGroups[d.dia] = [];
+    // expand by qty
+    for (let i = 0; i < d.qty; i++) {
+      diaGroups[d.dia].push({ structure: d.structure, barMark: d.barMark, cut: d.cut });
+    }
+  });
+
+  const results = []; // all rows for schedule table
+  const summaryByDia = {};
+  let totalBars = 0, totalWaste = 0, totalUsed = 0, reuseCount = 0;
+
+  Object.keys(diaGroups).sort().forEach(dia => {
+    const pieces = diaGroups[dia].slice().sort((a, b) => b.cut - a.cut);
+    const offcuts = []; // {len, parentID}
+    const diaBarCount = { count: 0 };
+    const reuseCountDia = { count: 0, len: 0 };
+    let diaTotalUsed = 0, diaTotalWaste = 0;
+
+    // Group pieces into bars using best-fit
+    // We'll pack greedily: for each piece find best offcut, else open new bar
+    const bars = []; // {id, remaining, pieces:[{barMark, cut}], isOffcutBar: false, parentID}
+
+    pieces.forEach(piece => {
+      const effectiveCut = piece.cut + kerf;
+
+      // find best offcut (smallest that fits)
+      let bestOcIdx = -1, bestOcLen = Infinity;
+      offcuts.forEach((oc, i) => {
+        if (oc.len >= effectiveCut && oc.len < bestOcLen) {
+          bestOcLen = oc.len; bestOcIdx = i;
+        }
+      });
+
+      if (bestOcIdx >= 0) {
+        // reuse offcut
+        const oc = offcuts[bestOcIdx];
+        offcuts.splice(bestOcIdx, 1);
+        const rem = oc.len - effectiveCut;
+        results.push({
+          parentID: oc.parentID + '-reuse',
+          dia, barMark: piece.barMark,
+          seqOrCut: piece.cut,
+          used: piece.cut,
+          waste: rem >= 0 ? rem : 0,
+          usable: rem >= minOffcut,
+          isReuse: true
+        });
+        reuseCountDia.count++;
+        reuseCountDia.len += piece.cut;
+        reuseCount++;
+        diaTotalUsed += piece.cut;
+        if (rem >= minOffcut) {
+          offcuts.push({ len: rem, parentID: oc.parentID });
+        }
+      } else {
+        // open new bar
+        diaBarCount.count++;
+        totalBars++;
+        const parentID = `${dia}-${diaBarCount.count}`;
+        let remaining = stdLen;
+        const cutsInBar = [];
+
+        // pack as many pieces as possible starting from current
+        // but we're processing one by one — just pack current piece + look ahead
+        // Simple: pack current piece, then try to pack more from remaining pieces
+        // Since we iterate one by one, we pack current piece here and mark bar as open
+        // Better: pack current piece, add bar to open list, track remaining
+        // For simplicity and correctness: open bar, pack current piece
+        cutsInBar.push(piece);
+        remaining -= effectiveCut;
+
+        // Try to pack remaining matching pieces into this bar (greedy)
+        // We need to scan forward — but pieces array is already being iterated
+        // Instead: pack as many identical cuts as possible (same barMark)
+        // This is handled by the main loop if we track open bars
+        // For a proper FFD, let's collect pieces first and pack bins
+
+        const waste = remaining;
+        const usedLen = stdLen - waste;
+        diaTotalUsed += piece.cut;
+        diaTotalWaste += waste < 0 ? 0 : waste;
+
+        results.push({
+          parentID,
+          dia, barMark: piece.barMark,
+          seqOrCut: piece.cut,
+          used: usedLen,
+          waste: waste < 0 ? 0 : waste,
+          usable: waste >= minOffcut,
+          isReuse: false
+        });
+
+        if (waste >= minOffcut) {
+          offcuts.push({ len: waste, parentID });
+        }
+      }
+    });
+
+    // Recalculate properly using bin-packing pass
+    // Replace above with proper multi-piece packing per bar
+    // Clear and redo this dia
+    const schedRows = results.filter(r => r.dia === dia);
+    schedRows.forEach(r => { const i = results.indexOf(r); if (i >= 0) results.splice(i, 1); });
+
+    // Proper bin-packing for this dia
+    offcuts.length = 0;
+    diaBarCount.count = 0;
+    reuseCountDia.count = 0; reuseCountDia.len = 0;
+    diaTotalUsed = 0; diaTotalWaste = 0;
+    totalBars -= (schedRows.filter(r => !r.isReuse).length);
+    reuseCount -= schedRows.filter(r => r.isReuse).length;
+
+    const openBars = []; // {id, remaining, cuts:[{barMark,cut}]}
+    pieces.forEach(piece => {
+      const effectiveCut = piece.cut + kerf;
+
+      // check open bars (best-fit: smallest remaining that fits)
+      let bestBarIdx = -1, bestBarRem = Infinity;
+      openBars.forEach((b, i) => {
+        if (b.remaining >= effectiveCut && b.remaining < bestBarRem) {
+          bestBarRem = b.remaining; bestBarIdx = i;
+        }
+      });
+
+      if (bestBarIdx >= 0) {
+        openBars[bestBarIdx].cuts.push({ structure: piece.structure, barMark: piece.barMark, cut: piece.cut });
+        openBars[bestBarIdx].remaining -= effectiveCut;
+      } else {
+        // check offcuts
+        let bestOcIdx2 = -1, bestOcLen2 = Infinity;
+        offcuts.forEach((oc, i) => {
+          if (oc.len >= effectiveCut && oc.len < bestOcLen2) {
+            bestOcLen2 = oc.len; bestOcIdx2 = i;
+          }
+        });
+        if (bestOcIdx2 >= 0) {
+          const oc = offcuts[bestOcIdx2];
+          offcuts.splice(bestOcIdx2, 1);
+          const rem = oc.len - effectiveCut;
+          results.push({
+            parentID: oc.parentID + '-R',
+            dia, structure: piece.structure, barMark: piece.barMark,
+            seqOrCut: piece.cut,
+            used: piece.cut,
+            waste: rem >= 0 ? rem : 0,
+            usable: rem >= minOffcut,
+            isReuse: true
+          });
+          reuseCountDia.count++;
+          reuseCountDia.len += piece.cut;
+          reuseCount++;
+          diaTotalUsed += piece.cut;
+          if (rem >= minOffcut) offcuts.push({ len: rem, parentID: oc.parentID });
+        } else {
+          diaBarCount.count++;
+          totalBars++;
+          const pID = `${dia}-${diaBarCount.count}`;
+          openBars.push({ id: pID, remaining: stdLen - effectiveCut, cuts: [{ structure: piece.structure, barMark: piece.barMark, cut: piece.cut }] });
+        }
+      }
+    });
+
+    // Close open bars
+    openBars.forEach(b => {
+      const usedLen = stdLen - b.remaining;
+      const waste = b.remaining;
+      const seqStr = b.cuts.map(c => c.cut).join(' | ');
+      const barMarks = [...new Set(b.cuts.map(c => c.barMark))].join(', ');
+      const structures = [...new Set(b.cuts.map(c => c.structure).filter(Boolean))].join(', ');
+      diaTotalUsed += usedLen - (b.cuts.length * kerf);
+      diaTotalWaste += waste < 0 ? 0 : waste;
+      results.push({
+        parentID: b.id,
+        dia, structure: structures || '—', barMark: barMarks,
+        seqOrCut: seqStr,
+        used: usedLen,
+        waste: waste < 0 ? 0 : waste,
+        usable: waste >= minOffcut,
+        isReuse: false,
+        cuts: b.cuts
+      });
+      if (waste >= minOffcut) offcuts.push({ len: waste, parentID: b.id });
+    });
+
+    summaryByDia[dia] = {
+      barsUsed: diaBarCount.count,
+      reused: reuseCountDia.count,
+      totalUsed: diaTotalUsed,
+      totalWaste: diaTotalWaste,
+      reusedLen: reuseCountDia.len
+    };
+    totalUsed += diaTotalUsed;
+    totalWaste += diaTotalWaste;
+  });
+
+  _lastResults = results;
+  _lastSummary = summaryByDia;
+  renderResults(results, summaryByDia, totalBars, totalUsed, totalWaste, reuseCount, stdLen, minOffcut);
+}
+
+// ===================== STRUCTURE COLOR PALETTE =====================
+const STRUCT_COLORS = [
+  '#c8401a','#2d6a4f','#1565c0','#6a1f6a','#b8860b',
+  '#00695c','#ad1457','#4527a0','#bf360c','#2e7d32',
+  '#0277bd','#6d4c41','#37474f','#558b2f','#e65100'
+];
+const _structColorMap = {};
+let _structColorIdx = 0;
+function getStructColor(struct) {
+  if (!_structColorMap[struct]) {
+    _structColorMap[struct] = STRUCT_COLORS[_structColorIdx % STRUCT_COLORS.length];
+    _structColorIdx++;
+  }
+  return _structColorMap[struct];
+}
+
+// ===================== FILTER STATE =====================
+let _viewMode = 'flat';
+let _typeFilter = 'all';
+
+function setView(mode) {
+  _viewMode = mode;
+  document.getElementById('btnFlat').classList.toggle('active', mode === 'flat');
+  document.getElementById('btnGrouped').classList.toggle('active', mode === 'grouped');
+  document.getElementById('viewFlat').style.display    = mode === 'flat'    ? '' : 'none';
+  document.getElementById('viewGrouped').style.display = mode === 'grouped' ? '' : 'none';
+  document.getElementById('expandCollapseCtrl').style.display = mode === 'grouped' ? '' : 'none';
+  applyFilters();
+}
+
+function expandCollapseAll(open) {
+  document.querySelectorAll('.bar-group-card').forEach(card => {
+    card.classList.toggle('open', open);
+  });
+}
+
+function setTypeFilter(t) {
+  _typeFilter = t;
+  ['all','new','reuse'].forEach(x =>
+    document.getElementById('btn' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('active', x === t)
+  );
+  applyFilters();
+}
+
+function clearFilters() {
+  document.getElementById('filterSearch').value = '';
+  document.getElementById('filterStruct').value = '';
+  document.getElementById('filterDia').value = '';
+  _typeFilter = 'all';
+  ['All','New','Reuse'].forEach(x => document.getElementById('btn'+x).classList.remove('active'));
+  document.getElementById('btnAll').classList.add('active');
+  applyFilters();
+}
+
+function applyFilters() {
+  const search  = (document.getElementById('filterSearch').value || '').toLowerCase();
+  const struct  = document.getElementById('filterStruct').value;
+  const dia     = document.getElementById('filterDia').value;
+
+  const filtered = _lastResults.filter(r => {
+    if (struct && r.structure !== struct) return false;
+    if (dia    && String(r.dia) !== dia)  return false;
+    if (_typeFilter === 'new'   &&  r.isReuse) return false;
+    if (_typeFilter === 'reuse' && !r.isReuse) return false;
+    if (search) {
+      const hay = [r.parentID, r.structure, r.barMark, String(r.dia), String(r.seqOrCut)].join(' ').toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('filterCount').textContent =
+    `Showing ${filtered.length} of ${_lastResults.length} rows`;
+
+  if (_viewMode === 'flat') renderFlatTable(filtered);
+  else renderGroupedView(filtered);
+}
+
+// ===================== FLAT TABLE =====================
+function renderFlatTable(rows) {
+  const tbody = document.getElementById('schedBody');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const color = getStructColor(r.structure);
+    const tr = document.createElement('tr');
+    if (r.isReuse) tr.classList.add('reuse-row');
+    tr.innerHTML = `
+      <td style="width:4px;padding:0;background:${color};"></td>
+      <td>${r.parentID} ${r.isReuse ? '<span class="tag tag-reuse">REUSE</span>' : ''}</td>
+      <td><span class="struct-chip" style="background:${color}18;color:${color};border:1px solid ${color}44;">
+        <span class="struct-dot" style="background:${color};"></span>${r.structure || '—'}</span></td>
+      <td>${r.dia}</td>
+      <td>${r.barMark}</td>
+      <td>${r.seqOrCut}</td>
+      <td>${typeof r.used === 'number' ? r.used.toFixed(0) : r.used}</td>
+      <td>${typeof r.waste === 'number' ? r.waste.toFixed(0) : r.waste}</td>
+      <td><span class="tag ${r.usable ? 'tag-yes' : 'tag-no'}">${r.usable ? 'YES' : 'NO'}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ===================== GROUPED VIEW =====================
+function renderGroupedView(rows) {
+  const container = document.getElementById('groupedBody');
+  container.innerHTML = '';
+  const stdLen = parseFloat(document.getElementById('stdLen').value);
+
+  // Build one card per unique parentID (base bars only — reuse rows shown inline)
+  const groups = {};
+  const groupOrder = [];
+  rows.forEach(r => {
+    const key = r.parentID;
+    if (!groups[key]) { groups[key] = r; groupOrder.push(key); }
+  });
+
+  if (groupOrder.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text-muted);font-family:\'Barlow Condensed\',sans-serif;font-size:14px;text-transform:uppercase;letter-spacing:0.1em;">No results match filters</div>';
+    return;
+  }
+
+  groupOrder.forEach(pid => {
+    const first = groups[pid];
+    const color = getStructColor(first.structure);
+    const usedNum = typeof first.used === 'number' ? first.used : 0;
+    const wasteNum = typeof first.waste === 'number' ? first.waste : 0;
+    const util = stdLen > 0 ? Math.min((usedNum / stdLen * 100), 100).toFixed(0) : 0;
+    const utilColor = +util >= 85 ? '#2d6a4f' : +util >= 70 ? '#e8a020' : '#c8401a';
+
+    // Mini proportional visual
+    let miniSegs = '';
+    if (first.cuts && first.cuts.length > 0) {
+      first.cuts.forEach(c => {
+        const pct = (c.cut / stdLen * 100).toFixed(1);
+        const cc = getStructColor(c.structure || first.structure);
+        miniSegs += `<div class="bar-mini-seg" style="width:${pct}%;background:${cc};"></div>`;
+      });
+    } else {
+      const pct = (usedNum / stdLen * 100).toFixed(1);
+      miniSegs = `<div class="bar-mini-seg" style="width:${pct}%;background:${color};"></div>`;
+    }
+    if (wasteNum > 0) {
+      const wpct = (wasteNum / stdLen * 100).toFixed(1);
+      miniSegs += `<div class="bar-mini-seg" style="width:${wpct}%;background:var(--border);"></div>`;
+    }
+
+    // Individual cut rows inside the card
+    let cutsRows = '';
+    if (first.cuts && first.cuts.length > 0) {
+      first.cuts.forEach((c, i) => {
+        const cc = getStructColor(c.structure || first.structure);
+        cutsRows += `<tr>
+          <td style="color:var(--text-muted);text-align:center;">${i+1}</td>
+          <td><strong>${c.cut}</strong> mm</td>
+          <td>${c.barMark}</td>
+          <td><span class="struct-chip" style="background:${cc}18;color:${cc};border:1px solid ${cc}44;font-size:10px;padding:2px 7px;">
+            <span class="struct-dot" style="background:${cc};width:6px;height:6px;"></span>${c.structure || first.structure || '—'}</span></td>
+        </tr>`;
+      });
+    } else {
+      cutsRows = `<tr>
+        <td style="color:var(--text-muted);text-align:center;">1</td>
+        <td><strong>${first.seqOrCut}</strong></td>
+        <td>${first.barMark}</td>
+        <td>${first.structure || '—'}</td>
+      </tr>`;
+    }
+
+    // Waste / offcut footer line
+    const wasteLabel = wasteNum > 0
+      ? `Offcut: <strong>${wasteNum} mm</strong> ${first.usable ? '<span style="color:var(--accent2);">✓ usable</span>' : '<span style="color:var(--accent);">✗ waste</span>'}`
+      : `<span style="color:var(--accent2);">✓ No waste</span>`;
+
+    const card = document.createElement('div');
+    card.className = 'bar-group-card open';
+
+    card.innerHTML = `
+      <div class="bar-group-header" onclick="toggleGroup(this)">
+        <span style="width:5px;min-height:32px;background:${color};border-radius:2px;flex-shrink:0;display:inline-block;align-self:stretch;"></span>
+        <span class="bar-group-title" style="min-width:100px;">Ø${first.dia} &nbsp; ${pid}</span>
+        <span class="struct-chip" style="background:${color}18;color:${color};border:1px solid ${color}44;font-size:11px;">
+          <span class="struct-dot" style="background:${color};"></span>${first.structure || '—'}</span>
+        <div class="bar-mini-visual" style="margin:0 10px;flex:1;max-width:220px;">${miniSegs}</div>
+        <span class="bar-group-meta" style="color:${utilColor};font-weight:700;">${util}%</span>
+        <span class="bar-group-meta" style="margin-left:10px;">Waste: ${wasteNum} mm</span>
+        <span class="bar-group-meta" style="margin-left:6px;">${first.cuts ? first.cuts.length : 1} cut${first.cuts && first.cuts.length !== 1 ? 's' : ''}</span>
+        <span class="bar-group-chevron">▶</span>
+      </div>
+      <div class="bar-group-body">
+        <table class="bar-group-cuts">
+          <thead><tr><th>#</th><th>Cut Length</th><th>Bar Mark</th><th>Structure</th></tr></thead>
+          <tbody>${cutsRows}</tbody>
+        </table>
+        <div style="padding:6px 12px;font-size:11px;font-family:'JetBrains Mono',monospace;background:var(--surface2);border-top:1px solid var(--border);">${wasteLabel}</div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function toggleGroup(header) {
+  const card = header.closest('.bar-group-card');
+  card.classList.toggle('open');
+}
+
+// ===================== BAR TAGS =====================
+function renderTags() {
+  const filterDia = document.getElementById('tagFilterDia').value;
+  const stdLen = parseFloat(document.getElementById('stdLen').value);
+  const title = document.getElementById('projTitle').value || '';
+
+  const bars = _lastResults.filter(r => !r.isReuse && (!filterDia || String(r.dia) === filterDia));
+
+  const wrap = document.getElementById('tagsWrap');
+  wrap.innerHTML = '';
+
+  bars.forEach(r => {
+    const color = getStructColor(r.structure);
+    const util = stdLen > 0 ? Math.min((r.used / stdLen * 100), 100) : 0;
+    const utilColor = util >= 85 ? '#2d6a4f' : util >= 70 ? '#e8a020' : '#c8401a';
+
+    // Visual bar for tag
+    let tagVisSegs = '';
+    if (r.cuts && r.cuts.length > 0) {
+      r.cuts.forEach(c => {
+        const pct = (c.cut / stdLen * 100).toFixed(1);
+        tagVisSegs += `<div style="width:${pct}%;height:100%;background:${color};"></div>`;
+      });
+    } else {
+      tagVisSegs = `<div style="width:${util.toFixed(1)}%;height:100%;background:${color};"></div>`;
+    }
+    if (r.waste > 0) {
+      const wpct = (r.waste / stdLen * 100).toFixed(1);
+      tagVisSegs += `<div style="width:${wpct}%;height:100%;background:#ddd;"></div>`;
+    }
+
+    // Cut rows on tag
+    const cutLines = (r.cuts && r.cuts.length > 0)
+      ? r.cuts.map(c => `
+          <div class="bar-tag-cut-row">
+            <span class="bar-tag-cut-len">${c.cut} mm</span>
+            <span class="bar-tag-cut-mark">${c.barMark}</span>
+          </div>`).join('')
+      : `<div class="bar-tag-cut-row">
+          <span class="bar-tag-cut-len">${r.seqOrCut}</span>
+          <span class="bar-tag-cut-mark">${r.barMark}</span>
+        </div>`;
+
+    const tag = document.createElement('div');
+    tag.className = 'bar-tag';
+    tag.innerHTML = `
+      <div class="bar-tag-header" style="background:${color};">
+        <span class="bar-tag-id">${r.parentID}</span>
+        <span class="bar-tag-dia">Ø ${r.dia}</span>
+      </div>
+      <div class="bar-tag-body">
+        <div class="bar-tag-struct" style="color:${color};">
+          ${r.structure || '—'} ${title ? '· ' + title : ''}
+        </div>
+        <div class="bar-tag-visual">${tagVisSegs}</div>
+        <div class="bar-tag-cuts">${cutLines}</div>
+      </div>
+      <div class="bar-tag-footer">
+        <span class="bar-tag-waste">Waste: ${typeof r.waste === 'number' ? r.waste.toFixed(0) : r.waste} mm ${r.usable ? '(usable)' : ''}</span>
+        <span class="bar-tag-util" style="color:${utilColor};">${util.toFixed(0)}%</span>
+      </div>
+    `;
+    wrap.appendChild(tag);
+  });
+
+  if (bars.length === 0) {
+    wrap.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text-muted);">No bars match filter.</div>';
+  }
+}
+
+// ===================== RENDER RESULTS =====================
+function renderResults(results, summaryByDia, totalBars, totalUsed, totalWaste, reuseCount, stdLen, minOffcut) {
+  // Reset color map for fresh run
+  Object.keys(_structColorMap).forEach(k => delete _structColorMap[k]);
+  _structColorIdx = 0;
+
+  document.getElementById('resultsSection').classList.add('visible');
+
+  // STAT CARDS
+  const allUsed = totalBars * stdLen;
+  const utilPct = allUsed > 0 ? ((totalUsed / allUsed) * 100).toFixed(1) : 0;
+  const wastePct = allUsed > 0 ? ((totalWaste / allUsed) * 100).toFixed(1) : 0;
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat-card dark">
+      <div class="stat-label">Total Bars</div>
+      <div class="stat-val">${totalBars}<span class="stat-unit">nos</span></div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Total Steel</div>
+      <div class="stat-val">${(totalBars * stdLen / 1000).toFixed(2)}<span class="stat-unit">m</span></div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Utilization</div>
+      <div class="stat-val">${utilPct}<span class="stat-unit">%</span></div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">Total Waste</div>
+      <div class="stat-val">${(totalWaste / 1000).toFixed(3)}<span class="stat-unit">m</span></div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Offcuts Reused</div>
+      <div class="stat-val">${reuseCount}<span class="stat-unit">nos</span></div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Waste %</div>
+      <div class="stat-val">${wastePct}<span class="stat-unit">%</span></div>
+    </div>
+  `;
+
+  document.getElementById('schedBadge').textContent = results.length + ' rows';
+
+  // Populate filter dropdowns
+  const structs = [...new Set(results.map(r => r.structure).filter(Boolean))].sort();
+  const dias    = [...new Set(results.map(r => String(r.dia)))].sort((a,b) => +a - +b);
+
+  const sEl = document.getElementById('filterStruct');
+  sEl.innerHTML = '<option value="">All Structures</option>' +
+    structs.map(s => `<option value="${s}">${s}</option>`).join('');
+
+  const dEl = document.getElementById('filterDia');
+  dEl.innerHTML = '<option value="">All Dia</option>' +
+    dias.map(d => `<option value="${d}">Ø ${d} mm</option>`).join('');
+
+  const tdEl = document.getElementById('tagFilterDia');
+  tdEl.innerHTML = '<option value="">All Dia</option>' +
+    dias.map(d => `<option value="${d}">Ø ${d} mm</option>`).join('');
+
+  // Structure legend
+  // Pre-assign colors for all structures
+  structs.forEach(s => getStructColor(s));
+  const legendEl = document.getElementById('structLegend');
+  legendEl.innerHTML = structs.map(s => {
+    const c = getStructColor(s);
+    return `<span class="struct-chip" style="background:${c}18;color:${c};border:1px solid ${c}44;cursor:pointer;"
+      onclick="document.getElementById('filterStruct').value='${s}';applyFilters()">
+      <span class="struct-dot" style="background:${c};"></span>${s}</span>`;
+  }).join('');
+
+  // Initial render
+  applyFilters();
+
+  // BAR TAGS
+  renderTags();
+
+  // DIAGRAM — populate filter dropdowns then render
+  const diagStructEl = document.getElementById('diagFilterStruct');
+  const diagDiaEl    = document.getElementById('diagFilterDia');
+  diagStructEl.innerHTML = '<option value="">All Structures</option>' +
+    structs.map(s => `<option value="${s}">${s}</option>`).join('');
+  diagDiaEl.innerHTML = '<option value="">All Dia</option>' +
+    dias.map(d => `<option value="${d}">Ø ${d} mm</option>`).join('');
+  renderDiagram();
+
+  // SUMMARY TABLE
+  const sumTbody = document.getElementById('summaryBody');
+  sumTbody.innerHTML = '';
+  Object.keys(summaryByDia).sort().forEach(dia => {
+    const s = summaryByDia[dia];
+    const util = s.barsUsed > 0 ? ((s.totalUsed + s.reusedLen) / (s.barsUsed * stdLen) * 100) : 0;
+    const utilClamped = Math.min(util, 100);
+    const color = utilClamped >= 85 ? '#2d6a4f' : utilClamped >= 70 ? '#e8a020' : '#c8401a';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>Ø ${dia}</strong></td>
+      <td>${s.barsUsed}</td>
+      <td>${s.reused}</td>
+      <td>${s.totalUsed.toFixed(0)}</td>
+      <td>${s.totalWaste.toFixed(0)}</td>
+      <td>${s.reusedLen.toFixed(0)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="util-bar"><div class="util-fill" style="width:${utilClamped.toFixed(1)}%;background:${color};"></div></div>
+          <span style="font-size:12px;color:${color};font-weight:700;">${utilClamped.toFixed(1)}%</span>
+        </div>
+      </td>
+    `;
+    sumTbody.appendChild(tr);
+  });
+
+  document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ===================== DIAGRAM =====================
+function diagClearFilters() {
+  document.getElementById('diagFilterStruct').value = '';
+  document.getElementById('diagFilterDia').value = '';
+  renderDiagram();
+}
+
+function renderDiagram() {
+  if (!_lastResults.length) return;
+
+  const fStruct = document.getElementById('diagFilterStruct').value;
+  const fDia    = document.getElementById('diagFilterDia').value;
+  const stdLen  = parseFloat(document.getElementById('stdLen').value);
+
+  const diagWrap = document.getElementById('diagramWrap');
+  diagWrap.innerHTML = '';
+
+  // Build legend from all structures in results
+  const allStructs = [...new Set(_lastResults.map(r => r.structure).filter(Boolean))].sort();
+  const legendEl = document.getElementById('diagLegend');
+  legendEl.innerHTML = allStructs.map(s => {
+    const c = getStructColor(s);
+    const active = !fStruct || fStruct === s;
+    return `<span class="struct-chip" 
+      style="background:${c}18;color:${c};border:1px solid ${c}44;cursor:pointer;opacity:${active?1:0.4};"
+      onclick="document.getElementById('diagFilterStruct').value='${fStruct===s?'':s}';renderDiagram()">
+      <span class="struct-dot" style="background:${c};"></span>${s}</span>`;
+  }).join('');
+
+  // Filter to only new bars (not reuse rows)
+  const baseResults = _lastResults.filter(r => !r.isReuse);
+
+  // Determine which parent bars are "active" under current filter
+  // A bar is active if at least one of its cuts belongs to the filtered structure
+  const isBarActive = r => {
+    if (fDia && r.dia !== fDia) return false;
+    if (!fStruct) return true;
+    if (r.cuts && r.cuts.length > 0) return r.cuts.some(c => (c.structure || r.structure) === fStruct);
+    return r.structure === fStruct;
+  };
+
+  // Count matching bars for info line
+  const activeCount = baseResults.filter(isBarActive).length;
+  const totalCount  = baseResults.length;
+  const infoEl = document.getElementById('diagInfo');
+  if (fStruct || fDia) {
+    infoEl.textContent = `Showing ${activeCount} of ${totalCount} bars — highlighted cuts belong to "${fStruct || 'all structures'}"${fDia ? `, Ø${fDia} mm` : ''}`;
+  } else {
+    infoEl.textContent = '';
+  }
+
+  // Group by dia
+  const diaGrps = {};
+  baseResults.forEach(r => {
+    if (fDia && r.dia !== fDia) return; // hide entire dia group if dia filtered
+    if (!diaGrps[r.dia]) diaGrps[r.dia] = [];
+    diaGrps[r.dia].push(r);
+  });
+
+  if (Object.keys(diaGrps).length === 0) {
+    diagWrap.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text-muted);font-family:\'Barlow Condensed\',sans-serif;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;">No bars match current filter</div>';
+    return;
+  }
+
+  Object.keys(diaGrps).sort().forEach(dia => {
+    const grpDiv = document.createElement('div');
+    grpDiv.className = 'dia-group';
+
+    const barCount  = diaGrps[dia].length;
+    const activeInDia = diaGrps[dia].filter(r => isBarActive(r)).length;
+
+    grpDiv.innerHTML = `<div class="dia-group-label">
+      <span style="width:10px;height:10px;background:var(--accent);border-radius:50%;display:inline-block;"></span>
+      <strong>Ø ${dia} mm</strong>
+      <span class="dia-bar-count">${activeInDia} of ${barCount} bars${fStruct ? ' contain '+fStruct : ''}</span>
+    </div>`;
+
+    diaGrps[dia].forEach(r => {
+      const barActive = isBarActive(r);
+      const utilPct2  = (r.used / stdLen * 100).toFixed(0);
+      const utilColor = +utilPct2 >= 85 ? '#2d6a4f' : +utilPct2 >= 70 ? '#e8a020' : '#c8401a';
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.style.opacity = (fStruct && !barActive) ? '0.35' : '1';
+
+      let cutsHTML = '';
+
+      if (r.cuts && r.cuts.length > 0) {
+        r.cuts.forEach(c => {
+          const pct      = (c.cut / stdLen * 100).toFixed(2);
+          const cStruct  = c.structure || r.structure;
+          const cColor   = getStructColor(cStruct);
+          const isMatch  = !fStruct || cStruct === fStruct;
+          const widePct  = c.cut / stdLen;
+
+          // Two-line label: cut length + bar mark
+          // Show both lines if segment is wide enough, just length if medium, nothing if tiny
+          let label = '';
+          if (widePct > 0.12) {
+            label = `<div class="bar-seg-inner">
+              <span class="seg-cut-len">${c.cut}</span>
+              <span class="seg-bar-mark">${c.barMark}</span>
+            </div>`;
+          } else if (widePct > 0.05) {
+            label = `<div class="bar-seg-inner"><span class="seg-cut-len" style="font-size:9px;">${c.cut}</span></div>`;
+          }
+
+          const dimClass     = (fStruct && !isMatch) ? ' dim' : '';
+          const hlClass      = (fStruct && isMatch)  ? ' highlight' : '';
+
+          cutsHTML += `<div class="bar-seg${dimClass}${hlClass}" 
+            style="width:${pct}%;background:${cColor};"
+            title="Ø${dia} · ${c.cut} mm · ${c.barMark} · ${cStruct}">${label}</div>`;
+        });
+      } else {
+        // Single-cut bar (no cuts array)
+        const pct     = (r.used / stdLen * 100).toFixed(2);
+        const cColor  = getStructColor(r.structure);
+        const widePct = r.used / stdLen;
+        let label = '';
+        if (widePct > 0.12) {
+          label = `<div class="bar-seg-inner">
+            <span class="seg-cut-len">${r.used}</span>
+            <span class="seg-bar-mark">${r.barMark}</span>
+          </div>`;
+        } else if (widePct > 0.05) {
+          label = `<div class="bar-seg-inner"><span class="seg-cut-len" style="font-size:9px;">${r.used}</span></div>`;
+        }
+        cutsHTML = `<div class="bar-seg" style="width:${pct}%;background:${cColor};"
+          title="Ø${dia} · ${r.used} mm · ${r.barMark}">${label}</div>`;
+      }
+
+      // Waste segment
+      if (r.waste > 0) {
+        const wpct = (r.waste / stdLen * 100).toFixed(2);
+        const wLabel = r.waste / stdLen > 0.06
+          ? `<div class="bar-seg-inner"><span class="seg-cut-len" style="color:var(--text-muted);">${r.waste}</span><span class="seg-bar-mark" style="color:var(--text-muted);">W</span></div>`
+          : '';
+        cutsHTML += `<div class="bar-seg seg-waste" style="width:${wpct}%" title="Waste: ${r.waste} mm">${wLabel}</div>`;
+      }
+
+      row.innerHTML = `
+        <div class="bar-id" style="font-size:11px;">${r.parentID}</div>
+        <div class="bar-visual">${cutsHTML}</div>
+        <div class="bar-pct" style="color:${utilColor};font-weight:700;">${utilPct2}%</div>
+      `;
+      grpDiv.appendChild(row);
+    });
+
+    diagWrap.appendChild(grpDiv);
+  });
+}
+window.switchTab        = switchTab;
+window.addRow           = addRow;
+window.addRows5         = addRows5;
+window.clearTable       = clearTable;
+window.loadSample       = loadSample;
+window.parseCSV         = parseCSV;
+window.handleFile       = handleFile;
+window.runOptimizer     = runOptimizer;
+window.setView          = setView;
+window.setTypeFilter    = setTypeFilter;
+window.clearFilters     = clearFilters;
+window.applyFilters     = applyFilters;
+window.toggleGroup      = toggleGroup;
+window.renderTags       = renderTags;
+window.expandCollapseAll = expandCollapseAll;
+window.renderDiagram    = renderDiagram;
+window.diagClearFilters = diagClearFilters;
+
+// ===================== EXPORT =====================
+
+function exportCSV() {
+  if (!_lastResults.length) { alert('Run the optimizer first to generate results.'); return; }
+  const title = document.getElementById('projTitle').value || 'Rebar Cut Optimizer';
+  const stdLen = document.getElementById('stdLen').value;
+
+  let csv = `"${title}"\n`;
+  csv += `"Standard Bar Length","${stdLen} mm"\n\n`;
+
+  // Cutting Schedule
+  csv += 'CUTTING SCHEDULE\n';
+  csv += 'ParentBarID,Structure,Dia(mm),BarMark,CutLengths(mm),UsedLength(mm),Waste(mm),OffcutUsable,Type\n';
+  _lastResults.forEach(r => {
+    csv += [
+      `"${r.parentID}"`,
+      `"${r.structure||'—'}"`,
+      r.dia,
+      `"${r.barMark}"`,
+      `"${r.seqOrCut}"`,
+      typeof r.used === 'number' ? r.used.toFixed(0) : r.used,
+      typeof r.waste === 'number' ? r.waste.toFixed(0) : r.waste,
+      r.usable ? 'YES' : 'NO',
+      r.isReuse ? 'REUSE' : 'NEW'
+    ].join(',') + '\n';
+  });
+
+  csv += '\nSUMMARY BY DIAMETER\n';
+  csv += 'Dia(mm),BarsUsed,OffcutsReused,TotalUsed(mm),TotalWaste(mm),ReusedLength(mm),Utilization%\n';
+  Object.keys(_lastSummary).sort().forEach(dia => {
+    const s = _lastSummary[dia];
+    const util = s.barsUsed > 0 ? ((s.totalUsed + s.reusedLen) / (s.barsUsed * parseFloat(stdLen)) * 100).toFixed(1) : 0;
+    csv += [dia, s.barsUsed, s.reused, s.totalUsed.toFixed(0), s.totalWaste.toFixed(0), s.reusedLen.toFixed(0), util].join(',') + '\n';
+  });
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  a.download = (title.replace(/[^a-z0-9]/gi,'_') || 'rebar_cut') + '_results.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function exportExcel() {
+  if (!_lastResults.length) { alert('Run the optimizer first to generate results.'); return; }
+  const title = document.getElementById('projTitle').value || 'Rebar Cut Optimizer';
+  const stdLen = document.getElementById('stdLen').value;
+
+  // Build HTML table for Excel — Excel opens .xls HTML tables natively
+  let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+<head><meta charset="UTF-8">
+<style>
+  body { font-family: Calibri, Arial; font-size: 11pt; }
+  h2 { font-size: 14pt; }
+  table { border-collapse: collapse; }
+  th { background: #1a1714; color: #f4f1eb; padding: 5px 10px; font-size: 10pt; border: 1px solid #999; }
+  td { padding: 4px 10px; border: 1px solid #ccc; font-size: 10pt; }
+  .reuse { background: #eaf3ee; }
+  .hdr { background: #f0ede6; font-weight: bold; }
+</style></head><body>
+<h2>${title}</h2>
+<p>Standard Bar Length: ${stdLen} mm &nbsp;&nbsp; Generated: ${new Date().toLocaleDateString('en-IN')}</p>
+<br>
+<b>CUTTING SCHEDULE</b><br>
+<table>
+<tr>
+  <th>Parent Bar ID</th><th>Structure</th><th>Dia (mm)</th><th>Bar Mark</th>
+  <th>Cut Lengths (mm)</th><th>Used (mm)</th><th>Waste (mm)</th><th>Offcut Usable</th><th>Type</th>
+</tr>`;
+
+  _lastResults.forEach(r => {
+    const cls = r.isReuse ? ' class="reuse"' : '';
+    html += `<tr${cls}>
+      <td>${r.parentID}</td>
+      <td>${r.structure||'—'}</td>
+      <td>${r.dia}</td>
+      <td>${r.barMark}</td>
+      <td>${r.seqOrCut}</td>
+      <td>${typeof r.used === 'number' ? r.used.toFixed(0) : r.used}</td>
+      <td>${typeof r.waste === 'number' ? r.waste.toFixed(0) : r.waste}</td>
+      <td>${r.usable ? 'YES' : 'NO'}</td>
+      <td>${r.isReuse ? 'REUSE' : 'NEW'}</td>
+    </tr>`;
+  });
+
+  html += `</table><br><b>SUMMARY BY DIAMETER</b><br><table>
+<tr><th>Dia (mm)</th><th>Bars Used</th><th>Offcuts Reused</th><th>Total Used (mm)</th><th>Total Waste (mm)</th><th>Reused Length (mm)</th><th>Utilization %</th></tr>`;
+
+  Object.keys(_lastSummary).sort().forEach(dia => {
+    const s = _lastSummary[dia];
+    const util = s.barsUsed > 0 ? ((s.totalUsed + s.reusedLen) / (s.barsUsed * parseFloat(stdLen)) * 100).toFixed(1) : 0;
+    html += `<tr><td>${dia}</td><td>${s.barsUsed}</td><td>${s.reused}</td><td>${s.totalUsed.toFixed(0)}</td><td>${s.totalWaste.toFixed(0)}</td><td>${s.reusedLen.toFixed(0)}</td><td>${util}%</td></tr>`;
+  });
+
+  html += `</table></body></html>`;
+
+  const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  a.download = (title.replace(/[^a-z0-9]/gi,'_') || 'rebar_cut') + '_results.xls';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+window.exportCSV = exportCSV;
+window.exportExcel = exportExcel;
+
+// ===================== INIT =====================
+loadSample();
+</script>
+</body>
+</html>

@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reinforcement Mesh Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f4f5f7;--surface:#fff;--surface2:#f8f9fb;--surface3:#eef0f4;
+  --border:#dde0e8;--border2:#c8ccd8;
+  --accent:#1a56db;--accent2:#1e40af;--accent-dim:rgba(26,86,219,.08);
+  --red:#dc2626;--red-dim:rgba(220,38,38,.08);
+  --green:#059669;--green-dim:rgba(5,150,105,.08);
+  --blue:#2563eb;--blue-dim:rgba(37,99,235,.08);
+  --purple:#7c3aed;--purple-dim:rgba(124,58,237,.08);
+  --amber:#d97706;--amber-dim:rgba(217,119,6,.08);
+  --orange:#ea580c;--orange-dim:rgba(234,88,12,.08);
+  --teal:#0d9488;--teal-dim:rgba(13,148,136,.08);
+  --rose:#e11d48;--rose-dim:rgba(225,29,72,.08);
+  --text:#111827;--text2:#374151;--text3:#6b7280;--text4:#9ca3af;
+  --radius:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;min-height:100vh;}
+
+.header{background:var(--surface);border-bottom:2px solid var(--border);padding:13px 22px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.hicon{width:30px;height:30px;background:var(--accent);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;}
+.htitle{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:var(--text);}
+.hsub{font-size:10px;color:var(--text3);margin-top:1px;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;}
+.hbadge{margin-left:auto;background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);font-size:10px;font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;text-transform:uppercase;padding:3px 9px;border-radius:3px;}
+
+.app{display:flex;flex-direction:column;height:100vh;}
+.main{display:grid;grid-template-columns:410px 1fr;flex:1;overflow:hidden;}
+.pleft{background:var(--surface);border-right:2px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.pright{background:var(--bg);overflow-y:auto;padding:20px;}
+
+/* GLOBAL TABS */
+.gtabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--border);flex-shrink:0;}
+.gtab{padding:9px 4px;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;}
+.gtab:hover{color:var(--text2);}
+.gtab.act{color:var(--accent);border-bottom-color:var(--accent);font-weight:600;}
+.gtab-pane{display:none;padding:14px;}
+.gtab-pane.act{display:block;}
+
+/* PANELS */
+.panels-area{flex:1;overflow-y:auto;padding:12px;}
+.panels-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.panels-title{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);}
+.add-panel-btn{display:flex;align-items:center;gap:5px;padding:5px 12px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:background .15s;}
+.add-panel-btn:hover{background:var(--accent2);}
+
+.panel-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden;}
+.panel-card.panel-expanded{border-color:var(--accent);box-shadow:0 2px 12px rgba(26,86,219,.1);}
+.panel-hdr{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;background:var(--surface2);user-select:none;}
+.panel-hdr:hover{background:var(--surface3);}
+.panel-expanded .panel-hdr{background:var(--accent-dim);}
+.panel-chevron{font-size:10px;color:var(--text3);transition:transform .2s;flex-shrink:0;}
+.panel-expanded .panel-chevron{transform:rotate(90deg);color:var(--accent);}
+.panel-num{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text4);flex-shrink:0;width:18px;}
+.panel-name-inp{flex:1;border:none;background:transparent;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);outline:none;min-width:0;}
+.panel-name-inp::placeholder{color:var(--text4);}
+.panel-badge{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);flex-shrink:0;white-space:nowrap;}
+.panel-del{width:22px;height:22px;border:none;background:transparent;color:var(--text4);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;border-radius:3px;flex-shrink:0;transition:all .15s;}
+.panel-del:hover{background:var(--red-dim);color:var(--red);}
+.panel-body{display:none;padding:12px;}
+.panel-expanded .panel-body{display:block;}
+
+/* FORM */
+.sec-label{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid var(--border);}
+.section{margin-bottom:14px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;}
+.fg{display:flex;flex-direction:column;gap:3px;}
+.fl{font-size:10px;color:var(--text3);font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;}
+input[type="number"],input[type="text"]{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:6px 9px;border-radius:var(--radius);width:100%;outline:none;transition:border-color .15s;}
+input[type="number"]:focus,input[type="text"]:focus{border-color:var(--accent);}
+select{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;padding:6px 9px;border-radius:var(--radius);width:100%;outline:none;cursor:pointer;transition:border-color .15s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b7280'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:24px;}
+select:focus{border-color:var(--accent);}
+
+.stepper{display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.sbtn{width:26px;height:30px;background:var(--surface3);border:none;color:var(--text2);font-size:15px;font-weight:600;cursor:pointer;transition:background .1s,color .1s;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.sbtn:hover{background:var(--border2);color:var(--accent);}
+.sval{flex:1;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text);background:transparent;border:none;outline:none;padding:0 2px;min-width:0;}
+.sunit{font-size:10px;color:var(--text3);padding-right:6px;font-family:'Barlow Condensed',sans-serif;}
+
+/* DIR BLOCK */
+.dblock{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:6px;overflow:hidden;}
+.dblock.maind{border-left:3px solid var(--blue);}
+.dblock.distd{border-left:3px solid var(--amber);}
+.dblock.disabled-dir{opacity:.4;}
+.dblock.disabled-dir .dfields{pointer-events:none;}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;}
+.dhead-left{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;display:flex;align-items:center;gap:6px;}
+.dtmain{color:var(--blue);}
+.dtdist{color:var(--amber);}
+.ddesc{color:var(--text4);font-size:9px;}
+.dfields{padding:0 10px 10px;display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:end;}
+
+/* MINI TOGGLE */
+.mini-tog{display:flex;align-items:center;gap:5px;}
+.mini-sw{position:relative;width:32px;height:17px;cursor:pointer;}
+.mini-sw input{opacity:0;width:0;height:0;}
+.mini-track{position:absolute;inset:0;background:var(--border2);border-radius:9px;transition:background .2s;}
+.mini-sw.blue input:checked+.mini-track{background:var(--blue);}
+.mini-sw.amber input:checked+.mini-track{background:var(--amber);}
+.mini-sw.mpurple input:checked+.mini-track{background:var(--purple);}
+.mini-thumb{position:absolute;left:2px;top:2px;width:13px;height:13px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.mini-sw input:checked~.mini-thumb{transform:translateX(15px);}
+.mini-lbl{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;min-width:20px;}
+.mini-lbl.on-blue{color:var(--blue);font-weight:600;}
+.mini-lbl.on-amber{color:var(--amber);font-weight:600;}
+.mini-lbl.on-purple{color:var(--purple);font-weight:600;}
+.mini-lbl.off{color:var(--text4);}
+
+/* ZONE TOGGLE */
+.trow{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 11px;margin-bottom:10px;}
+.tlabel{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);display:flex;align-items:center;gap:7px;}
+.tdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.twrap{display:flex;align-items:center;gap:7px;}
+.tsw{position:relative;width:38px;height:20px;cursor:pointer;}
+.tsw input{opacity:0;width:0;height:0;}
+.tsw .ttrack{position:absolute;inset:0;background:var(--border2);border-radius:10px;transition:background .2s;}
+.tsw.purple input:checked+.ttrack{background:var(--purple);}
+.tsw.teal input:checked+.ttrack{background:var(--teal);}
+.tsw.orange input:checked+.ttrack{background:var(--orange);}
+.tthumb{position:absolute;left:3px;top:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.tsw input:checked~.tthumb{transform:translateX(18px);}
+.tstatus{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;}
+.tstatus.on-purple{color:var(--purple);font-weight:600;}
+.tstatus.on-teal{color:var(--teal);font-weight:600;}
+.tstatus.on-orange{color:var(--orange);font-weight:600;}
+.tstatus.off{color:var(--text4);}
+.disabled-block{opacity:.35;pointer-events:none;}
+
+/* FACTOR */
+.factor-row{background:var(--purple-dim);border:1px solid rgba(124,58,237,.2);border-radius:var(--radius);padding:9px 11px;margin-bottom:8px;}
+.factor-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;}
+.flabel{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--purple);flex-shrink:0;}
+.fbtns{display:flex;gap:4px;flex-wrap:wrap;}
+.fbtn{padding:3px 9px;border:1px solid var(--border2);border-radius:4px;background:var(--surface);font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);cursor:pointer;transition:all .12s;}
+.fbtn:hover{border-color:var(--purple);color:var(--purple);}
+.fbtn.act{background:var(--purple);color:#fff;border-color:var(--purple);font-weight:600;}
+.fcustom{display:none;align-items:center;gap:4px;border:1px solid rgba(124,58,237,.3);border-radius:4px;background:var(--surface);padding:2px 7px;margin-top:4px;}
+.fcustom.show{display:flex;}
+.fcustom input{width:46px;border:none;background:transparent;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--purple);outline:none;padding:0;text-align:center;}
+.fcustom span{font-size:10px;color:var(--text3);font-family:'Barlow Condensed',sans-serif;}
+
+/* EXTRA BARS */
+.extra-bar-card{background:var(--rose-dim);border:1px solid rgba(225,29,72,.2);border-left:3px solid var(--rose);border-radius:var(--radius);padding:10px;margin-bottom:7px;position:relative;}
+.extra-bar-del{position:absolute;top:8px;right:8px;width:20px;height:20px;border:none;background:transparent;color:var(--text4);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;border-radius:3px;transition:all .15s;}
+.extra-bar-del:hover{background:var(--red-dim);color:var(--red);}
+.extra-bar-title{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--rose);margin-bottom:8px;}
+.add-extra-btn{width:100%;padding:7px;background:transparent;border:1px dashed rgba(225,29,72,.4);border-radius:var(--radius);font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--rose);cursor:pointer;transition:all .15s;margin-top:4px;}
+.add-extra-btn:hover{background:var(--rose-dim);border-color:var(--rose);}
+
+/* GLOBAL SETTINGS */
+.g-sec-label{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;padding-bottom:5px;border-bottom:1px solid var(--border);}
+.g-section{margin-bottom:16px;}
+.wastage-row{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:7px;}
+.wlabel{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--text2);}
+.w-input-wrap{display:flex;align-items:center;gap:5px;}
+.w-pct-input{width:60px;padding:5px 8px;text-align:center;font-size:12px;}
+.wpct-lbl{font-size:11px;color:var(--text3);font-family:'Barlow Condensed',sans-serif;}
+.info-box{font-size:10px;color:var(--text3);font-family:'Barlow Condensed',sans-serif;letter-spacing:.5px;padding:8px 11px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);line-height:1.7;}
+
+/* CALC FOOTER */
+.calc-footer{padding:12px 14px;border-top:2px solid var(--border);flex-shrink:0;display:flex;gap:8px;align-items:center;}
+.calc-btn{flex:1;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;text-transform:uppercase;transition:background .15s,transform .1s;}
+.calc-btn:hover{background:var(--accent2);transform:translateY(-1px);}
+.calc-btn:active{transform:translateY(0);}
+.panel-count-badge{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);white-space:nowrap;}
+
+/* RESULTS */
+.rtitle{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;color:var(--text);margin-bottom:3px;}
+.rsub{font-size:10px;color:var(--text3);font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;}
+.grand-box{background:var(--surface);border:2px solid var(--green);border-radius:var(--radius);padding:13px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.gt-val{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--green);}
+.gt-lbl{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);}
+.gt-sub{font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-top:2px;}
+
+.rsec{margin-bottom:18px;}
+.rsec-title{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;padding:6px 0;border-bottom:2px solid;margin-bottom:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.rsec-title.summary{color:var(--accent);border-color:var(--accent);}
+.rsec-title.bot{color:var(--green);border-color:var(--green);}
+.rsec-title.top{color:var(--purple);border-color:var(--purple);}
+.rsec-title.tot{color:var(--accent);border-color:var(--accent);}
+.rsec-title.chair{color:var(--teal);border-color:var(--teal);}
+.rsec-title.extra{color:var(--rose);border-color:var(--rose);}
+
+table{width:100%;border-collapse:collapse;background:var(--surface);}
+th{text-align:left;font-size:10px;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);padding:6px 9px;background:var(--surface3);border-bottom:1px solid var(--border);border-right:1px solid var(--border);}
+th:last-child{border-right:none;}
+td{padding:6px 9px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);}
+td:last-child{border-right:none;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--surface2);}
+.tdl{color:var(--text);font-weight:500;}
+.tdh{color:var(--accent);font-weight:600;}
+.tdg{color:var(--green);font-weight:600;}
+.tdp{color:var(--purple);font-weight:600;}
+.tdb{color:var(--blue);font-weight:500;}
+.tdt{color:var(--teal);font-weight:600;}
+.tdr{color:var(--rose);font-weight:600;}
+
+.tag{display:inline-block;padding:1px 5px;border-radius:3px;font-size:9px;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase;margin-right:2px;}
+.tag-main{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(37,99,235,.25);}
+.tag-dist{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(217,119,6,.25);}
+.tag-bot{background:var(--green-dim);color:var(--green);border:1px solid rgba(5,150,105,.25);}
+.tag-top{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(124,58,237,.25);}
+.tag-chair{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(13,148,136,.25);}
+.tag-extra{background:var(--rose-dim);color:var(--rose);border:1px solid rgba(225,29,72,.25);}
+.tag-factor{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(124,58,237,.3);}
+.tag-wastage{background:var(--orange-dim);color:var(--orange);border:1px solid rgba(234,88,12,.3);}
+.tag-na{background:var(--red-dim);color:var(--red);border:1px solid rgba(220,38,38,.25);}
+
+.note-row{font-size:10px;color:var(--text3);font-family:'Barlow Condensed',sans-serif;letter-spacing:.8px;padding:5px 9px;background:var(--surface3);border:1px solid var(--border);border-top:none;}
+.lap-note{font-size:9px;color:var(--red);font-family:'Barlow Condensed',sans-serif;}
+
+.panel-block{margin-bottom:22px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.panel-block-hdr{background:var(--surface3);border-bottom:2px solid var(--accent);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.panel-block-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:var(--text);}
+.panel-block-meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);}
+.panel-block-body{padding:14px;}
+
+.scards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 13px;}
+.scard-val{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--accent);}
+.scard-val.green{color:var(--green);}
+.scard-val.teal{color:var(--teal);}
+.scard-val.rose{color:var(--rose);}
+.scard-lbl{font-size:10px;color:var(--text3);font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+
+.sum-row-total td{background:var(--surface3);font-weight:600;}
+
+.placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60%;gap:10px;color:var(--text4);}
+.ph-icon{font-size:44px;opacity:.25;}
+.ph-txt{font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;}
+.print-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;padding:5px 11px;border-radius:var(--radius);cursor:pointer;transition:all .15s;}
+.print-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+@media print{.pleft{display:none;}.main{grid-template-columns:1fr;}.panel-block{page-break-inside:avoid;}body{background:#fff;}}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+  <div class="hicon">⊞</div>
+  <div>
+    <div class="htitle">Reinforcement Mesh Calculator</div>
+    <div class="hsub">Multi-panel · Main/Dist · Extra Bars · IS 456 · D²/162</div>
+  </div>
+  <div class="hbadge">Rev 6.0</div>
+</div>
+
+<div class="main">
+<div class="pleft">
+
+  <!-- GLOBAL TABS -->
+  <div class="gtabs">
+    <div class="gtab act" onclick="switchGTab('anchorage')">⚓ Anchorage</div>
+    <div class="gtab" onclick="switchGTab('wastage')">% Wastage</div>
+    <div class="gtab" onclick="switchGTab('chairs')">⊤ Chairs</div>
+  </div>
+
+  <!-- ANCHORAGE -->
+  <div class="gtab-pane act" id="gtab-anchorage">
+    <div class="g-sec-label">Anchorage — Both Ends, All Mesh Bars</div>
+    <div class="fg" style="margin-bottom:10px;">
+      <div class="fl">Each End (mm)</div>
+      <input type="number" id="g-anchorage" value="75" min="0" step="5"
+        style="font-size:15px;font-weight:600;color:var(--accent);padding:9px 12px;"
+        oninput="updateAncDisp()">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;">
+      <div style="padding:7px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);text-align:center;">
+        <div class="fl">Each End</div>
+        <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--accent);" id="anc-each">75 mm</div>
+      </div>
+      <div style="padding:7px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);text-align:center;">
+        <div class="fl">Both Ends</div>
+        <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--accent);" id="anc-total">150 mm</div>
+      </div>
+    </div>
+    <div class="info-box">Cut length = Span + (anchorage × 2)<br>Extra bars use manual cut length — no anchorage added</div>
+  </div>
+
+  <!-- WASTAGE -->
+  <div class="gtab-pane" id="gtab-wastage">
+    <div class="g-sec-label">Wastage % — All Panels</div>
+    <div class="trow" style="margin-bottom:10px;">
+      <div class="tlabel"><div class="tdot" style="background:var(--orange)"></div>Apply Wastage</div>
+      <div class="twrap">
+        <span class="tstatus off" id="wastage-lbl">OFF</span>
+        <label class="tsw orange">
+          <input type="checkbox" id="g-wastage-on" onchange="onWastageToggle()">
+          <div class="ttrack"></div><div class="tthumb"></div>
+        </label>
+      </div>
+    </div>
+    <div id="wastage-content" class="disabled-block">
+      <div class="wastage-row"><div class="wlabel">Bottom Mesh</div><div class="w-input-wrap"><input type="number" class="w-pct-input" id="w-bot" value="3" min="0" max="25" step="0.5"><span class="wpct-lbl">%</span></div></div>
+      <div class="wastage-row"><div class="wlabel">Top Mesh</div><div class="w-input-wrap"><input type="number" class="w-pct-input" id="w-top" value="3" min="0" max="25" step="0.5"><span class="wpct-lbl">%</span></div></div>
+      <div class="wastage-row"><div class="wlabel">Chair Bars</div><div class="w-input-wrap"><input type="number" class="w-pct-input" id="w-chair" value="3" min="0" max="25" step="0.5"><span class="wpct-lbl">%</span></div></div>
+      <div class="wastage-row"><div class="wlabel">Extra Bars</div><div class="w-input-wrap"><input type="number" class="w-pct-input" id="w-extra" value="3" min="0" max="25" step="0.5"><span class="wpct-lbl">%</span></div></div>
+      <div class="info-box">Default 3% · Gross = Net × (1 + wastage%)</div>
+    </div>
+  </div>
+
+  <!-- CHAIRS -->
+  <div class="gtab-pane" id="gtab-chairs">
+    <div class="g-sec-label">Chair Bars — Global Settings</div>
+    <div class="trow" style="margin-bottom:10px;">
+      <div class="tlabel"><div class="tdot" style="background:var(--teal)"></div>Chair Bars Applicable</div>
+      <div class="twrap">
+        <span class="tstatus off" id="chair-lbl">OFF</span>
+        <label class="tsw teal">
+          <input type="checkbox" id="g-chair-on" onchange="onChairToggle()">
+          <div class="ttrack"></div><div class="tthumb"></div>
+        </label>
+      </div>
+    </div>
+    <div id="chair-content" class="disabled-block">
+      <div class="fg" style="margin-bottom:8px;">
+        <div class="fl">Weight per Chair Piece (kg)</div>
+        <input type="number" id="g-chair-wt" value="0.050" min="0.001" step="0.001">
+      </div>
+      <div class="info-box">Count = ⌈Lx(m) × Ly(m)⌉ per panel · 1 No/m²<br>Weight per piece same for all panels</div>
+    </div>
+  </div>
+
+  <!-- PANELS LIST -->
+  <div class="panels-area">
+    <div class="panels-header">
+      <div class="panels-title">Mesh Panels</div>
+      <button class="add-panel-btn" onclick="addPanel()">+ Add Panel</button>
+    </div>
+    <div id="panels-list"></div>
+  </div>
+
+  <div class="calc-footer">
+    <span class="panel-count-badge" id="panel-count-lbl">0 panels</span>
+    <button class="calc-btn" onclick="calculate()">Calculate All ▶</button>
+  </div>
+</div><!-- end pleft -->
+
+<div class="pright" id="results-panel">
+  <div class="placeholder">
+    <div class="ph-icon">⊞</div>
+    <div class="ph-txt">Add panels and press Calculate All</div>
+  </div>
+</div>
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+const DIAS = [8,10,12,16,20,25,32];
+let panelCount = 0;
+let panelOrder = [];
+// extraBarCount[panelId] = counter for extra bars in that panel
+const extraBarCount = {};
+
+// ═══════════════════════════════════════════
+// GLOBAL TAB
+// ═══════════════════════════════════════════
+function switchGTab(t) {
+  const keys = ['anchorage','wastage','chairs'];
+  document.querySelectorAll('.gtab').forEach((el,i) => el.classList.toggle('act', keys[i]===t));
+  document.querySelectorAll('.gtab-pane').forEach((el,i) => el.classList.toggle('act', `gtab-${keys[i]}`===`gtab-${t}`));
+}
+
+// ═══════════════════════════════════════════
+// ANCHORAGE
+// ═══════════════════════════════════════════
+function updateAncDisp() {
+  const v = parseFloat(document.getElementById('g-anchorage').value)||0;
+  document.getElementById('anc-each').textContent  = v+' mm';
+  document.getElementById('anc-total').textContent = (v*2)+' mm';
+}
+function getAnc() { return parseFloat(document.getElementById('g-anchorage').value)||75; }
+
+// ═══════════════════════════════════════════
+// GLOBAL TOGGLES
+// ═══════════════════════════════════════════
+function onWastageToggle() {
+  const on = document.getElementById('g-wastage-on').checked;
+  document.getElementById('wastage-content').classList.toggle('disabled-block',!on);
+  const lbl = document.getElementById('wastage-lbl');
+  lbl.textContent=on?'ON':'OFF'; lbl.className='tstatus '+(on?'on-orange':'off');
+}
+function onChairToggle() {
+  const on = document.getElementById('g-chair-on').checked;
+  document.getElementById('chair-content').classList.toggle('disabled-block',!on);
+  const lbl = document.getElementById('chair-lbl');
+  lbl.textContent=on?'ON':'OFF'; lbl.className='tstatus '+(on?'on-teal':'off');
+}
+
+// ═══════════════════════════════════════════
+// ADD PANEL
+// ═══════════════════════════════════════════
+function addPanel() {
+  panelCount++;
+  const id = panelCount;
+  panelOrder.push(id);
+  extraBarCount[id] = 0;
+  updatePanelCountBadge();
+
+  const card = document.createElement('div');
+  card.className = 'panel-card panel-expanded';
+  card.id = `panel-card-${id}`;
+  card.innerHTML = buildPanelHTML(id);
+  document.getElementById('panels-list').appendChild(card);
+
+  // populate dia selects for mesh dirs
+  ['bot-main','bot-dist','top-main','top-dist'].forEach(dir => {
+    populateDia(`p${id}-${dir}-dia`, 12);
+  });
+  updateDimBadge(id);
+}
+
+function populateDia(selId, defaultDia) {
+  const sel = document.getElementById(selId);
+  if (!sel) return;
+  sel.innerHTML = '';
+  DIAS.forEach(d => {
+    const o = document.createElement('option');
+    o.value = d; o.textContent = `⌀ ${d} mm`;
+    if (d === defaultDia) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function buildPanelHTML(id) {
+  return `
+  <div class="panel-hdr" onclick="togglePanel(${id})">
+    <span class="panel-chevron">▶</span>
+    <span class="panel-num">#${id}</span>
+    <input class="panel-name-inp" id="p${id}-name" type="text" placeholder="Panel Name"
+      value="Panel ${id}" onclick="event.stopPropagation()" oninput="event.stopPropagation()">
+    <span class="panel-badge" id="p${id}-badge">—</span>
+    <button class="panel-del" onclick="event.stopPropagation();deletePanel(${id})" title="Delete">✕</button>
+  </div>
+  <div class="panel-body">
+
+    <!-- DIMENSIONS -->
+    <div class="section">
+      <div class="sec-label">Dimensions</div>
+      <div class="g2">
+        <div class="fg"><div class="fl">Short Span Lx (mm)</div>
+          <input type="number" id="p${id}-lx" value="4000" min="100" step="50" oninput="updateDimBadge(${id})"></div>
+        <div class="fg"><div class="fl">Long Span Ly (mm)</div>
+          <input type="number" id="p${id}-ly" value="6000" min="100" step="50" oninput="updateDimBadge(${id})"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM MESH -->
+    <div class="section">
+      <div class="sec-label">⬇ Bottom Mesh</div>
+      ${buildDirBlock(id,'bot','main','blue','Main Bar','runs along Lx · spaced @ Ly')}
+      ${buildDirBlock(id,'bot','dist','amber','Dist. Bar','runs along Ly · spaced @ Lx')}
+    </div>
+
+    <!-- TOP MESH -->
+    <div class="section">
+      <div class="sec-label">⬆ Top Mesh</div>
+      <div class="trow">
+        <div class="tlabel"><div class="tdot" style="background:var(--purple)"></div>Top Mesh</div>
+        <div class="twrap">
+          <span class="tstatus off" id="p${id}-top-lbl">OFF</span>
+          <label class="tsw purple">
+            <input type="checkbox" id="p${id}-top-on" onchange="onPanelTopToggle(${id})">
+            <div class="ttrack"></div><div class="tthumb"></div>
+          </label>
+        </div>
+      </div>
+      <div id="p${id}-top-content" class="disabled-block">
+        <div class="factor-row">
+          <div class="factor-top">
+            <div class="flabel">Length Factor</div>
+            <div class="fbtns">
+              <button class="fbtn act" data-val="100" onclick="setFactor(this,${id},100)">100%</button>
+              <button class="fbtn" data-val="70"  onclick="setFactor(this,${id},70)">70%</button>
+              <button class="fbtn" data-val="50"  onclick="setFactor(this,${id},50)">50%</button>
+              <button class="fbtn" data-val="custom" onclick="setFactor(this,${id},'custom')">Custom</button>
+            </div>
+          </div>
+          <div class="fcustom" id="p${id}-fcustom">
+            <input type="number" id="p${id}-cpct" value="60" min="10" max="100" step="5"><span>%</span>
+          </div>
+        </div>
+        ${buildDirBlock(id,'top','main','mpurple','Main Bar','runs along Lx · spaced @ Ly')}
+        ${buildDirBlock(id,'top','dist','mpurple','Dist. Bar','runs along Ly · spaced @ Lx')}
+      </div>
+    </div>
+
+    <!-- EXTRA BARS -->
+    <div class="section">
+      <div class="sec-label">⊕ Extra Bars</div>
+      <div id="p${id}-extra-list"></div>
+      <button class="add-extra-btn" onclick="addExtraBar(${id})">+ Add Extra Bar</button>
+    </div>
+
+  </div>`;
+}
+
+function buildDirBlock(id, zone, dir, color, label, desc) {
+  const bid = `p${id}-${zone}-${dir}`;
+  const borderCls = dir==='main' ? 'maind' : 'distd';
+  const lblCls    = color==='blue'?'on-blue': color==='amber'?'on-amber':'on-purple';
+  const tagCls    = dir==='main'?'dtmain':'dtdist';
+  return `
+  <div class="dblock ${borderCls}" id="${bid}-blk">
+    <div class="dhead">
+      <div class="dhead-left">
+        <span class="${tagCls}">${label}</span>
+        <span class="ddesc">(${desc})</span>
+      </div>
+      <div class="mini-tog">
+        <span class="mini-lbl ${lblCls}" id="${bid}-lbl">ON</span>
+        <label class="mini-sw ${color}">
+          <input type="checkbox" id="${bid}-on" checked onchange="onDirToggle('${bid}','${lblCls}')">
+          <div class="mini-track"></div><div class="mini-thumb"></div>
+        </label>
+      </div>
+    </div>
+    <div class="dfields" id="${bid}-fields">
+      <div class="fg"><div class="fl">Bar Dia</div><select id="${bid}-dia"></select></div>
+      <div class="fg"><div class="fl">C/C Spacing</div>
+        <div class="stepper">
+          <button class="sbtn" onclick="step('${bid}-sp',-25)">−</button>
+          <span class="sval" id="${bid}-sp">150</span>
+          <span class="sunit">mm</span>
+          <button class="sbtn" onclick="step('${bid}-sp',25)">+</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// EXTRA BARS
+// ═══════════════════════════════════════════
+function addExtraBar(panelId) {
+  extraBarCount[panelId]++;
+  const eid = extraBarCount[panelId];
+  const listEl = document.getElementById(`p${panelId}-extra-list`);
+  const div = document.createElement('div');
+  div.className = 'extra-bar-card';
+  div.id = `p${panelId}-eb${eid}`;
+  div.innerHTML = `
+    <div class="extra-bar-title">Extra Bar #${eid}</div>
+    <button class="extra-bar-del" onclick="deleteExtraBar(${panelId},${eid})" title="Remove">✕</button>
+    <div class="fg" style="margin-bottom:7px;">
+      <div class="fl">Bar Name / Description</div>
+      <input type="text" id="p${panelId}-eb${eid}-name" placeholder="e.g. Crank Bar, Torsion Bar">
+    </div>
+    <div class="g2" style="margin-bottom:7px;">
+      <div class="fg">
+        <div class="fl">Bar Dia</div>
+        <select id="p${panelId}-eb${eid}-dia"></select>
+      </div>
+      <div class="fg">
+        <div class="fl">Cutting Length (mm)</div>
+        <input type="number" id="p${panelId}-eb${eid}-cl" value="1000" min="1" step="50"
+          placeholder="No anchorage added">
+      </div>
+    </div>
+    <div class="g2">
+      <div class="fg">
+        <div class="fl">Spreading Length (mm)</div>
+        <input type="number" id="p${panelId}-eb${eid}-sl" value="2000" min="1" step="50">
+      </div>
+      <div class="fg">
+        <div class="fl">C/C Spacing (mm)</div>
+        <input type="number" id="p${panelId}-eb${eid}-cc" value="150" min="25" step="25">
+      </div>
+    </div>
+    <div style="margin-top:6px;font-size:10px;color:var(--text3);font-family:'Barlow Condensed',sans-serif;">
+      Bar count = ⌈Spreading length ÷ C/C⌉ + 1
+    </div>`;
+  listEl.appendChild(div);
+  populateDia(`p${panelId}-eb${eid}-dia`, 12);
+}
+
+function deleteExtraBar(panelId, eid) {
+  const el = document.getElementById(`p${panelId}-eb${eid}`);
+  if (el) el.remove();
+}
+
+// ═══════════════════════════════════════════
+// PANEL INTERACTIONS
+// ═══════════════════════════════════════════
+function togglePanel(id) {
+  document.getElementById(`panel-card-${id}`).classList.toggle('panel-expanded');
+}
+function deletePanel(id) {
+  if (!confirm(`Delete panel #${id}?`)) return;
+  document.getElementById(`panel-card-${id}`).remove();
+  panelOrder = panelOrder.filter(p=>p!==id);
+  updatePanelCountBadge();
+}
+function updatePanelCountBadge() {
+  const n = panelOrder.length;
+  document.getElementById('panel-count-lbl').textContent = `${n} panel${n!==1?'s':''}`;
+}
+function updateDimBadge(id) {
+  const lx = parseFloat(document.getElementById(`p${id}-lx`).value)||0;
+  const ly = parseFloat(document.getElementById(`p${id}-ly`).value)||0;
+  document.getElementById(`p${id}-badge`).textContent = lx&&ly?`${lx}×${ly}`:'—';
+}
+function onPanelTopToggle(id) {
+  const on = document.getElementById(`p${id}-top-on`).checked;
+  document.getElementById(`p${id}-top-content`).classList.toggle('disabled-block',!on);
+  const lbl = document.getElementById(`p${id}-top-lbl`);
+  lbl.textContent=on?'ON':'OFF'; lbl.className='tstatus '+(on?'on-purple':'off');
+}
+function onDirToggle(bid, onClass) {
+  const on = document.getElementById(`${bid}-on`).checked;
+  document.getElementById(`${bid}-blk`).classList.toggle('disabled-dir',!on);
+  const lbl = document.getElementById(`${bid}-lbl`);
+  lbl.textContent=on?'ON':'OFF'; lbl.className='mini-lbl '+(on?onClass:'off');
+}
+function setFactor(btn, id, val) {
+  btn.closest('.fbtns').querySelectorAll('.fbtn').forEach(b=>b.classList.remove('act'));
+  btn.classList.add('act');
+  document.getElementById(`p${id}-fcustom`).classList.toggle('show',val==='custom');
+}
+function getPanelFactor(id) {
+  const a = document.querySelector(`#panel-card-${id} .fbtn.act`);
+  if (!a) return 1;
+  return a.dataset.val==='custom'
+    ? (parseFloat(document.getElementById(`p${id}-cpct`).value)||100)/100
+    : parseFloat(a.dataset.val)/100;
+}
+function step(id, d) {
+  const el = document.getElementById(id);
+  let v = parseInt(el.textContent)+d;
+  el.textContent = Math.max(75,Math.min(450,v));
+}
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+const uwt = d=>(d*d)/162;
+const f2  = v=>(+v).toFixed(2);
+const f3  = v=>(+v).toFixed(3);
+const fmt = (v,p=2)=>(+v).toFixed(p);
+
+// ═══════════════════════════════════════════
+// CALC MESH ROW
+// ═══════════════════════════════════════════
+function calcMeshRow(bid, zLabel, dirLabel, runSpan, perpSpan, factor, anc, area) {
+  if (!document.getElementById(`${bid}-on`).checked) return null;
+  const dia      = parseFloat(document.getElementById(`${bid}-dia`).value);
+  const sp       = parseFloat(document.getElementById(`${bid}-sp`).textContent);
+  const effRun   = runSpan * factor;
+  const barCount = Math.ceil(perpSpan/sp)+1;
+  const baseCL   = effRun + anc*2;
+  const lapCount = Math.floor(baseCL/12000);
+  const lapLen   = lapCount>0 ? 50*dia : 0;
+  const cutLen   = baseCL + lapCount*lapLen;
+  const wt       = barCount*(cutLen/1000)*uwt(dia);
+  return { zone:zLabel, dir:dirLabel, dia, sp, barCount,
+    cutLen, baseCL, lapCount, lapLen, uwt:uwt(dia), weight:wt, area };
+}
+
+// ═══════════════════════════════════════════
+// CALC EXTRA BARS
+// ═══════════════════════════════════════════
+function calcExtraBars(panelId) {
+  const extras = [];
+  const count  = extraBarCount[panelId]||0;
+  for (let eid=1; eid<=count; eid++) {
+    const card = document.getElementById(`p${panelId}-eb${eid}`);
+    if (!card) continue;
+    const name   = document.getElementById(`p${panelId}-eb${eid}-name`).value||`Extra Bar ${eid}`;
+    const dia    = parseFloat(document.getElementById(`p${panelId}-eb${eid}-dia`).value)||12;
+    const cl     = parseFloat(document.getElementById(`p${panelId}-eb${eid}-cl`).value)||0;
+    const sl     = parseFloat(document.getElementById(`p${panelId}-eb${eid}-sl`).value)||0;
+    const cc     = parseFloat(document.getElementById(`p${panelId}-eb${eid}-cc`).value)||150;
+    const barCount = Math.ceil(sl/cc)+1;
+    const wt     = barCount*(cl/1000)*uwt(dia);
+    extras.push({ name, dia, cl, sl, cc, barCount, uwt:uwt(dia), weight:wt });
+  }
+  return extras;
+}
+
+// ═══════════════════════════════════════════
+// CALCULATE ALL
+// ═══════════════════════════════════════════
+function calculate() {
+  const active = panelOrder.filter(id=>document.getElementById(`panel-card-${id}`));
+  if (!active.length) { alert('Add at least one panel first.'); return; }
+
+  const anc       = getAnc();
+  const wastageOn = document.getElementById('g-wastage-on').checked;
+  const chairOn   = document.getElementById('g-chair-on').checked;
+  const chairWtPc = parseFloat(document.getElementById('g-chair-wt').value)||0;
+  const wBot      = wastageOn?(parseFloat(document.getElementById('w-bot').value)||0):0;
+  const wTop      = wastageOn?(parseFloat(document.getElementById('w-top').value)||0):0;
+  const wChair    = wastageOn?(parseFloat(document.getElementById('w-chair').value)||0):0;
+  const wExtra    = wastageOn?(parseFloat(document.getElementById('w-extra').value)||0):0;
+
+  const panelResults = [];
+
+  active.forEach(id => {
+    const name  = document.getElementById(`p${id}-name`).value||`Panel ${id}`;
+    const Lx    = parseFloat(document.getElementById(`p${id}-lx`).value)||0;
+    const Ly    = parseFloat(document.getElementById(`p${id}-ly`).value)||0;
+    if (!Lx||!Ly) return;
+
+    const topOn  = document.getElementById(`p${id}-top-on`).checked;
+    const factor = getPanelFactor(id);
+    const area   = (Lx/1000)*(Ly/1000);
+
+    // MESH rows
+    const meshRows = [];
+    // Bottom: Main runs along Lx (runSpan=Lx, perpSpan=Ly), Dist runs along Ly (runSpan=Ly, perpSpan=Lx)
+    const bm = calcMeshRow(`p${id}-bot-main`,'Bottom','Main',Lx,Ly,1.0,anc,area); if(bm) meshRows.push(bm);
+    const bd = calcMeshRow(`p${id}-bot-dist`,'Bottom','Dist',Ly,Lx,1.0,anc,area); if(bd) meshRows.push(bd);
+    if (topOn) {
+      const tm = calcMeshRow(`p${id}-top-main`,'Top','Main',Lx,Ly,factor,anc,area); if(tm) meshRows.push(tm);
+      const td = calcMeshRow(`p${id}-top-dist`,'Top','Dist',Ly,Lx,factor,anc,area); if(td) meshRows.push(td);
+    }
+
+    // EXTRA BARS
+    const extraBars = calcExtraBars(id);
+
+    // Weights
+    const botNet    = meshRows.filter(r=>r.zone==='Bottom').reduce((s,r)=>s+r.weight,0);
+    const topNet    = meshRows.filter(r=>r.zone==='Top').reduce((s,r)=>s+r.weight,0);
+    const botGross  = botNet*(1+wBot/100);
+    const topGross  = topNet*(1+wTop/100);
+    const extraNet  = extraBars.reduce((s,e)=>s+e.weight,0);
+    const extraGross= extraNet*(1+wExtra/100);
+    const chairNos  = chairOn?Math.ceil(area):0;
+    const chairNet  = chairNos*chairWtPc;
+    const chairGross= chairNet*(1+wChair/100);
+    const totalNet  = botNet+topNet+chairNet+extraNet;
+    const totalGross= botGross+topGross+chairGross+extraGross;
+
+    panelResults.push({ id, name, Lx, Ly, area, meshRows, topOn, factor,
+      fpct:Math.round(factor*100), extraBars,
+      botNet, topNet, botGross, topGross,
+      extraNet, extraGross, chairNos, chairNet, chairGross,
+      totalNet, totalGross,
+      wastageOn, wBot, wTop, wChair, wExtra, chairOn, chairWtPc });
+  });
+
+  renderResults(panelResults, anc, wastageOn, wBot, wTop, wChair, wExtra, chairOn, chairWtPc);
+}
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function renderResults(panels, anc, wastageOn, wBot, wTop, wChair, wExtra, chairOn, chairWtPc) {
+  if (!panels.length) {
+    document.getElementById('results-panel').innerHTML='<div class="placeholder"><div class="ph-icon">⊞</div><div class="ph-txt">No valid panels</div></div>';
+    return;
+  }
+
+  const grandNet   = panels.reduce((s,p)=>s+p.totalNet,0);
+  const grandGross = panels.reduce((s,p)=>s+p.totalGross,0);
+  const grandArea  = panels.reduce((s,p)=>s+p.area,0);
+
+  let html = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;">
+      <div>
+        <div class="rtitle">Mesh Quantity Output</div>
+        <div class="rsub">${panels.length} Panel${panels.length>1?'s':''} · Anchorage=${anc}mm · ${wastageOn?'Wastage ON':'Wastage OFF'} · ${chairOn?'Chairs ON':'Chairs OFF'}</div>
+      </div>
+      <button class="print-btn" onclick="window.print()">⎙ Print / PDF</button>
+    </div>
+
+    <div class="grand-box">
+      <div>
+        <div class="gt-lbl">Grand Total — All Panels (Gross incl. wastage)</div>
+        <div class="gt-val">${f2(grandGross)} kg</div>
+        <div class="gt-sub">Net: ${f2(grandNet)} kg · Wastage: ${f2(grandGross-grandNet)} kg · Area: ${f2(grandArea)} m² · ${f2(grandGross/grandArea)} kg/m²</div>
+      </div>
+    </div>
+
+    <div class="scards">
+      <div class="scard"><div class="scard-val green">${f2(grandGross)}</div><div class="scard-lbl">Grand Total (kg)</div></div>
+      <div class="scard"><div class="scard-val">${panels.length}</div><div class="scard-lbl">Panels</div></div>
+      <div class="scard"><div class="scard-val">${f2(grandArea)}</div><div class="scard-lbl">Total Area (m²)</div></div>
+      <div class="scard"><div class="scard-val">${f2(grandGross/grandArea)}</div><div class="scard-lbl">Avg kg/m²</div></div>
+    </div>`;
+
+  // ── PANEL-WISE SUMMARY TABLE ──────────────────────────────────
+  html += `
+    <div class="rsec">
+      <div class="rsec-title summary">Panel-wise Summary</div>
+      <table><thead><tr>
+        <th>S.No</th><th>Panel Name</th><th>Lx</th><th>Ly</th><th>Area (m²)</th>
+        <th>Bot Net (kg)</th><th>Top Net (kg)</th><th>Extra Net (kg)</th><th>Chair Net (kg)</th>
+        <th>Net (kg)</th><th>Gross (kg)</th><th>kg/m²</th>
+      </tr></thead><tbody>`;
+
+  panels.forEach((p,i) => {
+    html+=`<tr>
+      <td class="tdl">${i+1}</td>
+      <td class="tdl">${p.name}</td>
+      <td>${p.Lx}</td><td>${p.Ly}</td>
+      <td>${f2(p.area)}</td>
+      <td class="tdg">${f2(p.botNet)}</td>
+      <td class="tdp">${p.topOn?f2(p.topNet):'—'}</td>
+      <td class="tdr">${p.extraBars.length?f2(p.extraNet):'—'}</td>
+      <td class="tdt">${p.chairOn?f2(p.chairNet):'—'}</td>
+      <td>${f2(p.totalNet)}</td>
+      <td class="tdh">${f2(p.totalGross)}</td>
+      <td>${f2(p.totalGross/p.area)}</td>
+    </tr>`;
+  });
+
+  html+=`<tr class="sum-row-total">
+    <td colspan="4" style="font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--text3);">Total</td>
+    <td>${f2(grandArea)}</td>
+    <td class="tdg">${f2(panels.reduce((s,p)=>s+p.botNet,0))}</td>
+    <td class="tdp">${f2(panels.reduce((s,p)=>s+p.topNet,0))}</td>
+    <td class="tdr">${f2(panels.reduce((s,p)=>s+p.extraNet,0))}</td>
+    <td class="tdt">${f2(panels.reduce((s,p)=>s+p.chairNet,0))}</td>
+    <td>${f2(grandNet)}</td>
+    <td class="tdh">${f2(grandGross)}</td>
+    <td>${f2(grandGross/grandArea)}</td>
+  </tr>
+  </tbody></table>
+  <div class="note-row">Bot ${wBot}% · Top ${wTop}% · Extra ${wExtra}% · Chair ${wChair}% wastage</div>
+  </div>`;
+
+  // ── INDIVIDUAL PANEL BREAKDOWNS ──────────────────────────────
+  panels.forEach(p => {
+    html += `
+      <div class="panel-block">
+        <div class="panel-block-hdr">
+          <div>
+            <div class="panel-block-name">${p.name}</div>
+            <div class="panel-block-meta">Lx=${p.Lx}mm · Ly=${p.Ly}mm · Area=${f2(p.area)}m² ${p.topOn?`· Top ×${p.fpct}%`:''} ${p.extraBars.length?`· ${p.extraBars.length} extra bar type${p.extraBars.length>1?'s':''}`:''}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--green);">${f2(p.totalGross)} kg</div>
+            <div style="font-family:'Barlow Condensed',sans-serif;font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;">Gross Total</div>
+          </div>
+        </div>
+        <div class="panel-block-body">`;
+
+    // Mesh zone tables
+    const zGroups = [
+      { label:'Bottom Mesh', cls:'bot', rows:p.meshRows.filter(r=>r.zone==='Bottom'), net:p.botNet, gross:p.botGross, wp:p.wBot },
+      ...(p.topOn?[{ label:'Top Mesh', cls:'top', rows:p.meshRows.filter(r=>r.zone==='Top'), net:p.topNet, gross:p.topGross, wp:p.wTop }]:[])
+    ];
+
+    zGroups.forEach(g => {
+      html += `
+        <div class="rsec">
+          <div class="rsec-title ${g.cls}">
+            ${g.label}
+            ${g.cls==='top'&&p.fpct!==100?`<span class="tag tag-factor">×${p.fpct}%</span>`:''}
+            ${p.wastageOn&&g.wp>0?`<span class="tag tag-wastage">+${g.wp}%</span>`:''}
+          </div>
+          <table><thead><tr>
+            <th>Type</th><th>Dia</th><th>C/C (mm)</th><th>Bars</th>
+            <th>Cut Length (mm)</th><th>Uwt (kg/m)</th><th>Net (kg)</th><th>Gross (kg)</th><th>kg/m²</th>
+          </tr></thead><tbody>`;
+
+      if (!g.rows.length) {
+        html+=`<tr><td colspan="9" style="text-align:center;color:var(--text4);padding:10px;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1px;">No active bars</td></tr>`;
+      } else {
+        g.rows.forEach(r => {
+          const ztag  = r.zone==='Bottom'?`<span class="tag tag-bot">BOT</span>`:`<span class="tag tag-top">TOP</span>`;
+          const dtag  = r.dir==='Main'?`<span class="tag tag-main">Main</span>`:`<span class="tag tag-dist">Dist</span>`;
+          const lap   = r.lapCount>0?`<div class="lap-note">${r.lapCount} lap${r.lapCount>1?'s':''} ×${r.lapLen}mm = +${r.lapCount*r.lapLen}mm</div>`:'';
+          const grossW= r.weight*(1+g.wp/100);
+          const wCls  = r.zone==='Bottom'?'tdg':'tdp';
+          html+=`<tr>
+            <td>${ztag}${dtag}</td>
+            <td class="tdl">⌀${r.dia}</td>
+            <td>${r.sp}</td>
+            <td class="tdb">${r.barCount}</td>
+            <td>${r.cutLen.toLocaleString()}${lap}</td>
+            <td>${fmt(r.uwt,3)}</td>
+            <td class="${wCls}">${f3(r.weight)}</td>
+            <td class="${wCls}">${f3(grossW)}</td>
+            <td>${f3(grossW/r.area)}</td>
+          </tr>`;
+        });
+      }
+
+      html+=`</tbody></table>
+        <div class="note-row">Net: ${f2(g.net)} kg ${p.wastageOn?`· Wastage(${g.wp}%): ${f2(g.gross-g.net)} kg · Gross: ${f2(g.gross)} kg`:''}</div>
+      </div>`;
+    });
+
+    // EXTRA BARS TABLE
+    if (p.extraBars.length) {
+      const extraGrossTotal = p.extraGross;
+      html += `
+        <div class="rsec">
+          <div class="rsec-title extra">
+            ⊕ Extra Bars
+            ${p.wastageOn&&p.wExtra>0?`<span class="tag tag-wastage">+${p.wExtra}%</span>`:''}
+          </div>
+          <table><thead><tr>
+            <th>S.No</th><th>Bar Name</th><th>Dia</th><th>Cut Length (mm)</th>
+            <th>Spread Length (mm)</th><th>C/C (mm)</th><th>Bars</th>
+            <th>Uwt (kg/m)</th><th>Net (kg)</th><th>Gross (kg)</th>
+          </tr></thead><tbody>`;
+
+      p.extraBars.forEach((e,i) => {
+        const grossW = e.weight*(1+p.wExtra/100);
+        html+=`<tr>
+          <td class="tdl">${i+1}</td>
+          <td class="tdl"><span class="tag tag-extra">EXTRA</span>${e.name}</td>
+          <td class="tdl">⌀${e.dia}</td>
+          <td>${e.cl.toLocaleString()}</td>
+          <td>${e.sl.toLocaleString()}</td>
+          <td>${e.cc}</td>
+          <td class="tdb">${e.barCount}</td>
+          <td>${fmt(e.uwt,3)}</td>
+          <td class="tdr">${f3(e.weight)}</td>
+          <td class="tdr">${f3(grossW)}</td>
+        </tr>`;
+      });
+
+      html+=`</tbody></table>
+        <div class="note-row">Extra bars net: ${f3(p.extraNet)} kg ${p.wastageOn?`· Wastage(${p.wExtra}%): ${f3(p.extraGross-p.extraNet)} kg · Gross: ${f3(extraGrossTotal)} kg`:''} · Note: No anchorage added to cutting length</div>
+      </div>`;
+    }
+
+    // CHAIR
+    if (p.chairOn) {
+      html+=`
+        <div class="rsec">
+          <div class="rsec-title chair">⊤ Chair Bars ${p.wastageOn&&p.wChair>0?`<span class="tag tag-wastage">+${p.wChair}%</span>`:''}</div>
+          <table><thead><tr><th>Area (m²)</th><th>Nos</th><th>Wt/pc (kg)</th><th>Net (kg)</th><th>Gross (kg)</th></tr></thead>
+          <tbody><tr>
+            <td>${f2(p.area)}</td><td class="tdt">${p.chairNos}</td><td>${f3(p.chairWtPc)}</td>
+            <td class="tdt">${f3(p.chairNet)}</td><td class="tdt">${f3(p.chairGross)}</td>
+          </tr></tbody></table>
+          <div class="note-row">Count = ⌈${f2(p.area)}⌉ = ${p.chairNos} Nos</div>
+        </div>`;
+    }
+
+    // DIA-WISE FOR THIS PANEL (mesh + extra combined)
+    const diaMap = {};
+    const addDia = (dia, net, gross, bars) => {
+      if (!diaMap[dia]) diaMap[dia]={dia,net:0,gross:0,bars:0};
+      diaMap[dia].net+=net; diaMap[dia].gross+=gross; diaMap[dia].bars+=bars;
+    };
+    p.meshRows.forEach(r => {
+      const gw=r.weight*(1+(r.zone==='Bottom'?p.wBot:p.wTop)/100);
+      addDia(r.dia,r.weight,gw,r.barCount);
+    });
+    p.extraBars.forEach(e => {
+      const gw=e.weight*(1+p.wExtra/100);
+      addDia(e.dia,e.weight,gw,e.barCount);
+    });
+
+    html+=`
+      <div class="rsec">
+        <div class="rsec-title tot">Dia-wise — ${p.name} (Mesh + Extra Bars)</div>
+        <table><thead><tr><th>S.No</th><th>Dia</th><th>Bars/Nos</th><th>Uwt (kg/m)</th><th>Net (kg)</th><th>Gross (kg)</th><th>% of Panel</th></tr></thead><tbody>`;
+    Object.values(diaMap).sort((a,b)=>a.dia-b.dia).forEach((d,i)=>{
+      html+=`<tr>
+        <td class="tdl">${i+1}</td><td class="tdl">⌀${d.dia}</td><td class="tdb">${d.bars}</td>
+        <td>${fmt(uwt(d.dia),3)}</td><td>${f2(d.net)}</td><td class="tdh">${f2(d.gross)}</td>
+        <td>${p.totalGross>0?(d.gross/p.totalGross*100).toFixed(1)+'%':'—'}</td>
+      </tr>`;
+    });
+    html+=`</tbody></table>
+      <div class="note-row">Panel Gross: ${f2(p.totalGross)} kg · ${f2(p.totalGross/p.area)} kg/m²</div>
+    </div>`;
+
+    html+=`</div></div>`; // panel-block-body, panel-block
+  });
+
+  // ── OVERALL DIA-WISE ───────────────────────────────────────────
+  const allDia = {};
+  const addAllDia = (dia, net, gross, bars) => {
+    if (!allDia[dia]) allDia[dia]={dia,net:0,gross:0,bars:0};
+    allDia[dia].net+=net; allDia[dia].gross+=gross; allDia[dia].bars+=bars;
+  };
+  panels.forEach(p => {
+    p.meshRows.forEach(r => {
+      const gw=r.weight*(1+(r.zone==='Bottom'?p.wBot:p.wTop)/100);
+      addAllDia(r.dia,r.weight,gw,r.barCount);
+    });
+    p.extraBars.forEach(e => {
+      const gw=e.weight*(1+p.wExtra/100);
+      addAllDia(e.dia,e.weight,gw,e.barCount);
+    });
+  });
+
+  html+=`
+    <div class="rsec">
+      <div class="rsec-title tot">Dia-wise Summary — All Panels + Extra Bars Combined</div>
+      <table><thead><tr><th>S.No</th><th>Bar Dia</th><th>Total Bars</th><th>Uwt (kg/m)</th><th>Net (kg)</th><th>Gross (kg)</th><th>% of Grand Total</th></tr></thead><tbody>`;
+  Object.values(allDia).sort((a,b)=>a.dia-b.dia).forEach((d,i)=>{
+    html+=`<tr>
+      <td class="tdl">${i+1}</td><td class="tdl">⌀${d.dia} mm</td><td class="tdb">${d.bars}</td>
+      <td>${fmt(uwt(d.dia),3)}</td><td>${f2(d.net)}</td><td class="tdh">${f2(d.gross)}</td>
+      <td>${grandGross>0?(d.gross/grandGross*100).toFixed(1)+'%':'—'}</td>
+    </tr>`;
+  });
+  html+=`</tbody></table>
+    <div class="note-row">Grand Net: ${f2(grandNet)} kg · Wastage: ${f2(grandGross-grandNet)} kg · Grand Gross: ${f2(grandGross)} kg · ${f2(grandGross/grandArea)} kg/m²</div>
+  </div>`;
+
+  // CALC BASIS
+  html+=`
+    <div style="padding:10px 13px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Calculation Basis</div>
+      <div style="font-size:11px;color:var(--text3);line-height:1.9;font-family:'IBM Plex Mono',monospace;">
+        • Unit weight = D²/162 kg/m · Anchorage = ${anc}mm each end (${anc*2}mm total) for mesh bars<br>
+        • Laps = ⌊base cut length ÷ 12,000⌋ joints × 50d (std bar = 12m)<br>
+        • Bottom Main: runs along Lx · Bottom Dist: runs along Ly<br>
+        • Bar count (mesh) = ⌈Perp.span ÷ C/C⌉ + 1 · Bar count (extra) = ⌈Spread length ÷ C/C⌉ + 1<br>
+        • Extra bars: manual cut length used as-is — no anchorage added<br>
+        • Chair bars = ⌈Lx(m) × Ly(m)⌉ Nos @ 1 No/m² per panel<br>
+        ${wastageOn?`• Wastage: Bot ${wBot}% · Top ${wTop}% · Extra ${wExtra}% · Chair ${wChair}%`:'• Wastage: Not applied'}
+      </div>
+    </div>`;
+
+  document.getElementById('results-panel').innerHTML = html;
+}
+
+// INIT
+addPanel();
+</script>
+</body>
+</html>
