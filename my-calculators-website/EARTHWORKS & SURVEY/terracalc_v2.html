@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TerraCalc Pro v2 — Dual Surface Earthwork Suite</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Barlow+Condensed:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#07090c;--panel:#0e1217;--panel2:#141b23;--border:#1c2a39;
+  --accent:#e8a020;--accent2:#00c9a7;--red:#ff4f5e;--fill-c:#2ecc8a;
+  --blue:#3d8bff;--text:#c5d4e2;--dim:#4e6a82;--purple:#b06cff;
+  /* canvas theme colours (used in JS via getCSSVar) */
+  --cv-bg:#07090c;--cv-grid:rgba(28,42,57,.5);--cv-axis:rgba(78,106,130,.75);
+  --cv-scalebar:#c5d4e2;--cv-lbl-bg:rgba(7,9,12,.78);--cv-lbl-bg2:rgba(7,9,12,.85);
+  --cv-node:rgba(78,106,130,0.55);--cv-bnd-fill:rgba(0,201,167,.03);
+  /* EGL/DES/DIFF label colours — dark theme */
+  --lbl-egl:#ffd580;--lbl-des:#d4aaff;--lbl-cut:#ff7b88;--lbl-fill:#5fffba;--lbl-zero:#a0bcd0;
+}
+body.light-theme{
+  --bg:#f0f2f4;--panel:#ffffff;--panel2:#e8ecf0;--border:#c8d4de;
+  --accent:#c47a00;--accent2:#00957c;--red:#cc2233;--fill-c:#1a9b5e;
+  --blue:#1a5fcc;--text:#1a2733;--dim:#607a8e;--purple:#7a3fcc;
+  --cv-bg:#f0f2f4;--cv-grid:rgba(180,195,210,.6);--cv-axis:rgba(80,110,130,.8);
+  --cv-scalebar:#1a2733;--cv-lbl-bg:rgba(255,255,255,.88);--cv-lbl-bg2:rgba(255,255,255,.92);
+  --cv-node:rgba(100,130,155,0.5);--cv-bnd-fill:rgba(0,149,124,.04);
+  --lbl-egl:#7a4a00;--lbl-des:#5a1faa;--lbl-cut:#aa0010;--lbl-fill:#0a7040;--lbl-zero:#405a6e;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace;display:flex;flex-direction:column;transition:background .25s,color .25s;}
+
+/* THEME TOGGLE BUTTON */
+.theme-btn{
+  display:flex;align-items:center;gap:6px;padding:5px 12px;
+  background:var(--panel2);border:1px solid var(--border);border-radius:20px;
+  cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);
+  transition:.2s;flex-shrink:0;
+}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent);}
+.theme-btn .tb-icon{font-size:14px;}
+
+/* HEADER */
+header{background:var(--panel);border-bottom:2px solid var(--accent);padding:9px 20px;display:flex;align-items:center;gap:16px;flex-shrink:0;}
+.logo{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:24px;letter-spacing:3px;color:var(--accent);}
+.logo span{color:#fff;}.logo em{color:var(--dim);font-style:normal;font-size:13px;font-weight:300;}
+.logo-sub{font-size:8px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-top:1px;}
+.hstats{margin-left:auto;display:flex;gap:14px;align-items:center;}
+.hstat{font-size:9px;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:1px;min-width:60px;text-align:center;}
+.hstat strong{color:var(--accent2);font-size:13px;font-weight:600;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;}
+.badge{display:inline-flex;align-items:center;gap:5px;background:rgba(176,108,255,.15);border:1px solid rgba(176,108,255,.35);border-radius:3px;padding:3px 9px;font-size:9px;letter-spacing:2px;color:var(--purple);font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;}
+
+/* LAYOUT */
+.app{display:flex;flex:1;overflow:hidden;}
+.sidebar{width:294px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+
+/* SIDEBAR ELEMENTS */
+.slabel{font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);padding:12px 14px 5px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.slabel::after{content:'';flex:1;height:1px;background:var(--border);}
+.slabel .badge-s{font-size:8px;letter-spacing:1px;padding:1px 5px;border-radius:2px;background:rgba(0,201,167,.12);border:1px solid rgba(0,201,167,.3);color:var(--accent2);}
+
+.upload-zone{margin:8px 12px;border:1px dashed var(--border);border-radius:4px;padding:11px 10px;text-align:center;cursor:pointer;transition:.2s;background:var(--panel2);position:relative;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(232,160,32,.04);}
+.upload-zone.design-zone:hover,.upload-zone.design-zone.drag{border-color:var(--purple);background:rgba(176,108,255,.04);}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.uz-icon{font-size:18px;margin-bottom:2px;}
+.uz-title{font-size:10px;color:var(--text);font-weight:500;}
+.uz-sub{font-size:8px;color:var(--dim);margin-top:1px;letter-spacing:1px;}
+.uz-file{font-size:9px;color:var(--accent2);margin-top:4px;word-break:break-all;}
+.uz-file.design{color:var(--purple);}
+.uz-count{font-size:8px;color:var(--dim);}
+
+/* Formation level mode switcher */
+.fl-switcher{margin:8px 12px;background:var(--panel2);border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;}
+.fl-opt{flex:1;padding:7px 4px;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;color:var(--dim);transition:.2s;border:none;background:none;}
+.fl-opt.active{background:var(--accent);color:#000;}
+.fl-opt.active.design{background:var(--purple);}
+
+.fl-section{display:none;}.fl-section.show{display:block;}
+
+.ig{margin:5px 12px;}
+.ig label{display:block;font-size:8px;letter-spacing:2px;color:var(--dim);margin-bottom:3px;text-transform:uppercase;}
+.ig input,.ig select{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:6px 9px;font-family:'IBM Plex Mono',monospace;font-size:11px;border-radius:3px;outline:none;transition:.2s;}
+.ig input:focus{border-color:var(--accent);}
+.ig2{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+
+.btn{display:block;width:calc(100% - 24px);margin:6px 12px;padding:9px;background:var(--accent);color:#000;border:none;cursor:pointer;border-radius:3px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:2px;text-transform:uppercase;transition:.15s;}
+.btn:hover{background:#ffc346;}.btn:disabled{background:var(--border);color:var(--dim);cursor:not-allowed;}
+.btn-sm{background:transparent;border:1px solid var(--border);color:var(--dim);font-size:11px;padding:5px;}
+.btn-sm:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+
+.sep{height:1px;background:var(--border);margin:4px 0;}
+
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:4px 12px;font-size:9px;color:var(--dim);cursor:pointer;letter-spacing:1px;}
+.toggle-row:hover{color:var(--text);}
+.toggle{width:28px;height:15px;background:var(--border);border-radius:8px;position:relative;transition:.2s;cursor:pointer;flex-shrink:0;}
+.toggle.on{background:var(--accent2);}.toggle.des{background:var(--purple) !important;}
+.toggle::after{content:'';position:absolute;width:11px;height:11px;background:#fff;border-radius:50%;top:2px;left:2px;transition:.2s;}
+.toggle.on::after,.toggle.des::after{left:15px;}
+
+.statusbar{padding:7px 12px;font-size:8px;border-top:1px solid var(--border);margin-top:auto;letter-spacing:1px;flex-shrink:0;}
+.s-ok{color:var(--accent2);}.s-warn{color:var(--accent);}.s-err{color:var(--red);}
+
+/* TABS */
+.tabs{display:flex;background:var(--panel);border-bottom:1px solid var(--border);padding:0 14px;flex-shrink:0;overflow-x:auto;}
+.tab{padding:9px 16px;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;transition:.15s;white-space:nowrap;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab:hover:not(.active){color:var(--text);}
+
+/* TAB PANELS */
+.tab-panel{display:none;flex:1;overflow:auto;flex-direction:column;}
+.tab-panel.active{display:flex;}
+
+/* CANVAS */
+.canvas-outer{flex:1;display:flex;flex-direction:column;min-height:0;position:relative;}
+.canvas-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap;flex-shrink:0;}
+.canvas-bar span{font-size:8px;color:var(--dim);letter-spacing:1px;}
+.cbtn{padding:3px 8px;background:var(--panel2);border:1px solid var(--border);color:var(--text);font-size:8px;letter-spacing:1px;border-radius:3px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:600;text-transform:uppercase;transition:.15s;}
+.cbtn:hover{border-color:var(--accent);color:var(--accent);}
+.cbtn.active{background:var(--accent);color:#000;border-color:var(--accent);}
+.cbtn.active.des{background:var(--purple);border-color:var(--purple);}
+.cbtn-grp{display:flex;gap:1px;}
+canvas{display:block;width:100%;height:100%;cursor:crosshair;flex:1;min-height:0;}
+
+.canvas-leg{display:flex;gap:10px;align-items:center;padding:5px 10px;background:var(--panel);border-top:1px solid var(--border);flex-wrap:wrap;flex-shrink:0;}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:8px;color:var(--dim);}
+.leg-swatch{width:20px;height:3px;border-radius:1px;}
+.leg-swatch.dot{width:8px;height:8px;border-radius:50%;}
+
+.coord-box{position:absolute;bottom:40px;right:10px;background:rgba(7,9,12,.92);border:1px solid var(--border);padding:5px 12px;font-size:9px;color:var(--accent2);border-radius:2px;pointer-events:none;display:none;z-index:10;line-height:1.7;}
+
+/* GRID TABLE */
+#grid-panel{padding:12px;}
+.grid-wrap{overflow:auto;border:1px solid var(--border);border-radius:4px;max-height:calc(100vh - 190px);}
+table{border-collapse:collapse;font-size:9px;min-width:100%;white-space:nowrap;}
+th{background:var(--panel2);padding:5px 8px;border:1px solid var(--border);color:var(--dim);letter-spacing:1px;position:sticky;top:0;font-weight:500;z-index:2;}
+td{padding:3px 8px;border:1px solid var(--border);}
+.tc{background:rgba(255,79,94,.12);color:var(--red);font-weight:500;}
+.tf{background:rgba(46,204,138,.12);color:var(--fill-c);font-weight:500;}
+.to{color:var(--dim);}
+.th-exist{color:var(--accent)!important;}.th-design{color:var(--purple)!important;}.th-cf{color:var(--accent2)!important;}
+
+/* EARTHWORK */
+#ew-panel{padding:12px;gap:12px;}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-bottom:12px;}
+.card{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:4px;padding:12px;}
+.card.cut{border-left-color:var(--red);}.card.fill{border-left-color:var(--fill-c);}.card.net{border-left-color:var(--blue);}.card.total{border-left-color:var(--accent);}
+.card-label{font-size:8px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:3px;}
+.card-val{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;}
+.card-unit{font-size:10px;color:var(--dim);margin-left:3px;}
+.card-sub{font-size:8px;color:var(--dim);margin-top:2px;}
+
+.methods-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-bottom:12px;}
+.method-card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:12px;}
+.method-title{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--border);}
+.method-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(28,42,57,.5);}
+.method-row:last-child{border-bottom:none;}
+.mr-label{font-size:9px;color:var(--dim);}
+.mr-val{font-size:11px;font-weight:500;}
+.mr-cut{color:var(--red);}.mr-fill{color:var(--fill-c);}.mr-net{color:var(--blue);}
+.section-table-wrap{overflow:auto;border:1px solid var(--border);border-radius:4px;max-height:220px;}
+
+/* EXPORT */
+#exp-panel{padding:16px;gap:10px;}
+.exp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;}
+.exp-card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:16px;}
+.exp-title{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;color:var(--text);margin-bottom:5px;}
+.exp-desc{font-size:9px;color:var(--dim);margin-bottom:10px;line-height:1.7;}
+.exp-btn{padding:6px 14px;border-radius:3px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:2px;text-transform:uppercase;border:1px solid var(--accent2);color:var(--accent2);background:transparent;transition:.15s;display:inline-block;}
+.exp-btn:hover{background:rgba(0,201,167,.1);}
+
+/* EMPTY */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--dim);padding:40px;text-align:center;}
+.empty-icon{font-size:44px;opacity:.25;}
+.empty-title{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;}
+.empty-sub{font-size:10px;line-height:1.8;max-width:320px;}
+
+/* DESIGN SURFACE INFO BOX */
+.info-box{margin:6px 12px;background:rgba(176,108,255,.07);border:1px solid rgba(176,108,255,.2);border-radius:4px;padding:8px 10px;font-size:8px;color:rgba(176,108,255,.8);line-height:1.7;letter-spacing:.5px;}
+
+/* Radio rows */
+.radio-row{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:4px;cursor:pointer;background:var(--panel2);transition:.2s;}
+.radio-row:hover{border-color:var(--accent);background:rgba(232,160,32,.04);}
+.radio-row.active-row{border-color:var(--accent2);background:rgba(0,201,167,.05);}
+.radio-row.active-row.design-row{border-color:var(--purple);background:rgba(176,108,255,.06);}
+.radio-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;margin-top:2px;transition:.2s;background:transparent;}
+.radio-dot.active{border-color:var(--accent2);background:var(--accent2);box-shadow:0 0 6px rgba(0,201,167,.4);}
+.radio-dot.active.design{border-color:var(--purple);background:var(--purple);box-shadow:0 0 6px rgba(176,108,255,.4);}
+.radio-title{font-size:10px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text);}
+.radio-sub{font-size:8px;color:var(--dim);margin-top:1px;letter-spacing:.5px;}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--dim);}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">TERRA<span>CALC</span> <em>PRO</em> <span style="font-size:11px;color:var(--purple);font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;font-weight:300;">v2</span></div>
+    <div class="logo-sub">Dual Surface · Earthwork · Contour · Grid · Volume Calculator</div>
+  </div>
+  <div class="hstats">
+    <div class="hstat"><strong id="hs-pts">—</strong>Survey Pts</div>
+    <div class="hstat"><strong id="hs-design">—</strong>Design Pts</div>
+    <div class="hstat"><strong id="hs-bnd">—</strong>Exist Bnd</div>
+    <div class="hstat"><strong id="hs-dbnd">—</strong>Design Bnd</div>
+    <div class="hstat"><strong id="hs-avgbnd">—</strong>Avg Bnd</div>
+    <div class="hstat"><strong id="hs-grid">—</strong>Grid Nodes</div>
+    <div class="hstat"><strong id="hs-rl">—</strong>Exist RL (m)</div>
+    <div class="hstat"><strong id="hs-drl">—</strong>Design RL (m)</div>
+    <div id="mode-badge" class="badge" style="display:none">⚡ FL Mode</div>
+    <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">
+      <span class="tb-icon" id="theme-icon">☀️</span>
+      <span id="theme-label">LIGHT</span>
+    </button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <div class="slabel">Existing Surface (NGL / Total Station)</div>
+    <div class="upload-zone" id="uz-survey">
+      <input type="file" accept=".csv,.txt,.xlsx,.xls,.ods" onchange="handleFile(event,'survey')">
+      <div class="uz-icon">📍</div>
+      <div class="uz-title">Drop / Click — Existing Surface</div>
+      <div class="uz-sub">CSV or Excel · Point ID · Easting · Northing · Height</div>
+      <div class="uz-file" id="uz-survey-name">No file loaded</div>
+      <div class="uz-count" id="uz-survey-cnt"></div>
+    </div>
+
+    <div class="slabel">Existing Boundary Polygon</div>
+    <div class="upload-zone" id="uz-bnd">
+      <input type="file" accept=".csv,.txt,.xlsx,.xls,.ods" onchange="handleFile(event,'boundary')">
+      <div class="uz-icon">🔷</div>
+      <div class="uz-title">Drop / Click — Existing Boundary</div>
+      <div class="uz-sub">CSV or Excel · Surveyed boundary points</div>
+      <div class="uz-file" id="uz-bnd-name">No file loaded</div>
+      <div class="uz-count" id="uz-bnd-cnt"></div>
+    </div>
+
+    <div class="slabel">Design Boundary Polygon <span class="badge-s" style="font-size:8px;padding:1px 5px;border-radius:2px;background:rgba(255,160,0,.12);border:1px solid rgba(255,160,0,.3);color:#e8a020;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:1px;">OPTIONAL</span></div>
+    <div class="upload-zone" id="uz-dbnd" style="border-color:rgba(232,160,32,.3);">
+      <input type="file" accept=".csv,.txt,.xlsx,.xls,.ods" onchange="handleFile(event,'dboundary')">
+      <div class="uz-icon">🟧</div>
+      <div class="uz-title">Drop / Click — Design Boundary</div>
+      <div class="uz-sub">CSV or Excel · Separate field survey of same boundary</div>
+      <div class="uz-file" id="uz-dbnd-name" style="color:var(--accent)">No design boundary loaded</div>
+      <div class="uz-count" id="uz-dbnd-cnt"></div>
+    </div>
+    <div id="avg-bnd-info" style="display:none;margin:4px 12px 6px;background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:4px;padding:7px 10px;font-size:8px;color:rgba(232,160,32,.9);line-height:1.8;letter-spacing:.5px;"></div>
+
+    <div class="slabel">Design Surface (Optional)</div>
+    <div class="upload-zone design-zone" id="uz-design">
+      <input type="file" accept=".csv,.txt,.xlsx,.xls,.ods" onchange="handleFile(event,'design')">
+      <div class="uz-icon">🏗</div>
+      <div class="uz-title">Drop / Click — Design Surface</div>
+      <div class="uz-sub">CSV or Excel · Point ID · Easting · Northing · Height</div>
+      <div class="uz-file design" id="uz-design-name">No design surface loaded</div>
+      <div class="uz-count" id="uz-design-cnt"></div>
+    </div>
+
+    <div class="slabel">Formation Level Mode</div>
+    <div style="margin:4px 12px 8px;display:flex;flex-direction:column;gap:5px;">
+      <label class="radio-row" id="rl-row-single" onclick="switchFLMode('single')">
+        <div class="radio-dot active" id="rd-single"></div>
+        <div>
+          <div class="radio-title">Flat Formation Level</div>
+          <div class="radio-sub">One RL for entire area</div>
+        </div>
+      </label>
+      <label class="radio-row" id="rl-row-design" onclick="switchFLMode('design')">
+        <div class="radio-dot" id="rd-design"></div>
+        <div>
+          <div class="radio-title">Design Surface CSV</div>
+          <div class="radio-sub">Use uploaded design levels above</div>
+        </div>
+      </label>
+    </div>
+
+    <!-- Single FL input -->
+    <div id="fl-single-sec">
+      <div class="ig">
+        <label>Formation RL (m) — flat level</label>
+        <input type="number" id="inp-fl" placeholder="e.g. 100.000" step="0.001">
+      </div>
+    </div>
+    <!-- Design surface note -->
+    <div id="fl-design-sec" style="display:none;">
+      <div class="info-box">
+        ✅ Design surface CSV uploaded above will be used.<br>
+        Cut = Exist RL &gt; Design RL &nbsp;|&nbsp; Fill = Exist RL &lt; Design RL
+      </div>
+    </div>
+
+    <div class="slabel">Grid &amp; Contour Settings</div>
+    <div class="ig2">
+      <div class="ig"><label>Grid Size (m)</label><input type="number" id="inp-grid" value="5" min="0.1" step="0.1"></div>
+      <div class="ig"><label>Contour Interval (m)</label><input type="number" id="inp-ci" value="1" min="0.1" step="0.1"></div>
+    </div>
+    <div class="ig2">
+      <div class="ig"><label>Design CI (m)</label><input type="number" id="inp-dci" value="1" min="0.1" step="0.1" placeholder="Same as CI"></div>
+      <div class="ig"><label>IDW Power</label><input type="number" id="inp-idw" value="2" min="1" max="5" step="0.5"></div>
+    </div>
+
+    <button class="btn" id="btn-gen" onclick="onGenerate()" disabled>⚡ Generate</button>
+    <button class="btn btn-sm" id="btn-fit" onclick="fitCanvas();renderCanvas();" disabled>↔ Fit View</button>
+
+    <div class="sep"></div>
+    <div class="slabel">Display Layers — Existing</div>
+    <div class="toggle-row" onclick="toggleLayer('filled')">Elevation Fill Bands<div class="toggle on" id="tog-filled"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('contours')">Existing Contours (solid)<div class="toggle on" id="tog-contours"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('labels')">Contour Labels<div class="toggle on" id="tog-labels"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('cutfill')">Cut/Fill Depth Map<div class="toggle on" id="tog-cutfill"></div></div>
+
+    <div class="slabel">Display Layers — Design</div>
+    <div class="toggle-row" onclick="toggleLayer('dcontours')">Design Contours (dashed)<div class="toggle on des" id="tog-dcontours"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('dlabels')">Design Labels<div class="toggle on des" id="tog-dlabels"></div></div>
+
+    <div class="slabel">Other Layers</div>
+    <div class="toggle-row" onclick="toggleLayer('gridlabels')">EGL / DES / DIFF Labels <div class="toggle on" id="tog-gridlabels"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('grid')">Grid Node Dots<div class="toggle on" id="tog-grid"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('boundary')" style="color:var(--accent2)">Existing Boundary (teal dashed)<div class="toggle on" id="tog-boundary"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('dboundary')" style="color:var(--accent)">Design Boundary (amber dashed)<div class="toggle on" id="tog-dboundary"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('avgboundary')" style="color:#fff">Averaged Boundary (white solid)<div class="toggle on" id="tog-avgboundary"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('points')">Survey Points<div class="toggle on" id="tog-points"></div></div>
+    <div class="toggle-row" onclick="toggleLayer('dpoints')">Design Points<div class="toggle on des" id="tog-dpoints"></div></div>
+
+    <div class="statusbar" id="statusbar"><span class="s-warn">Upload CSV files to begin</span></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('map')">🗺 Contour Map</div>
+      <div class="tab" onclick="switchTab('grid')">📊 Grid RL Table</div>
+      <div class="tab" onclick="switchTab('ew')">🏗 Earthwork Volumes</div>
+      <div class="tab" onclick="switchTab('exp')">📤 Export</div>
+    </div>
+
+    <!-- MAP TAB -->
+    <div class="tab-panel active canvas-outer" id="map-panel">
+      <div class="canvas-bar">
+        <span>ZOOM:</span>
+        <div class="cbtn-grp">
+          <button class="cbtn" onclick="adjustZoom(1.3)">＋</button>
+          <button class="cbtn" onclick="adjustZoom(0.77)">－</button>
+          <button class="cbtn" onclick="fitCanvas();renderCanvas()">FIT</button>
+        </div>
+        <span style="margin-left:6px">VIEW MODE:</span>
+        <div class="cbtn-grp">
+          <button class="cbtn active" id="cb-elev" onclick="setColorMode('elev')">EXISTING ELEV</button>
+          <button class="cbtn des" id="cb-design" onclick="setColorMode('design')">DESIGN ELEV</button>
+          <button class="cbtn" id="cb-cf" onclick="setColorMode('cutfill')">CUT / FILL DEPTH</button>
+        </div>
+        <span id="canvas-info" style="margin-left:auto;font-size:8px;color:var(--dim)">Scroll=Zoom · Drag=Pan · Hover=Coords</span>
+      </div>
+      <canvas id="map-canvas"></canvas>
+      <div class="coord-box" id="coord-box">Loading…</div>
+      <div class="canvas-leg" id="canvas-leg">
+        <div class="leg-item"><div class="leg-swatch" style="background:linear-gradient(90deg,#2980b9,#27ae60,#f1c40f,#e67e22,#c0392b)"></div>Exist Elev Low→High</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:linear-gradient(90deg,#4a1a8c,#b06cff,#e0c4ff)"></div>Design Elev Low→High</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:var(--red)"></div>Cut (Exist > Design)</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:var(--fill-c)"></div>Fill (Exist &lt; Design)</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#fff"></div>Existing Contour</div>
+        <div class="leg-item" style="gap:5px"><div style="width:20px;height:2px;background:var(--purple);border-top:2px dashed var(--purple)"></div>Design Contour</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:var(--accent2);height:2px;border-top:2px dashed #00c9a7"></div>Exist Boundary</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:var(--accent);height:2px;border-top:2px dashed #e8a020"></div>Design Boundary</div>
+        <div class="leg-item"><div class="leg-swatch" style="background:#fff;height:2px"></div>Avg Boundary</div>
+        <div class="leg-item"><div class="leg-swatch dot" style="background:var(--accent)"></div>Survey Pt</div>
+        <div class="leg-item"><div class="leg-swatch dot" style="background:var(--purple)"></div>Design Pt</div>
+      </div>
+    </div>
+
+    <!-- GRID TABLE TAB -->
+    <div class="tab-panel" id="grid-panel">
+      <div style="display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap;align-items:center;">
+        <span class="tc" style="padding:2px 6px;font-size:9px">■ Cut</span>
+        <span class="tf" style="padding:2px 6px;font-size:9px">■ Fill</span>
+        <span class="to" style="padding:2px 6px;font-size:9px;background:rgba(28,42,57,.4)">■ Outside</span>
+        <button onclick="exportGridExcel()" style="margin-left:auto;padding:4px 14px;background:#1a7a50;border:none;color:#fff;border-radius:3px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:1px;text-transform:uppercase;">⬇ Excel Report</button>
+        <span id="grid-note" style="font-size:9px;color:var(--dim);"></span>
+      </div>
+      <div class="grid-wrap"><div id="grid-table-inner">
+        <div class="empty"><div class="empty-icon">📊</div><div class="empty-title">No Grid Generated</div><div class="empty-sub">Upload data and click Generate</div></div>
+      </div></div>
+    </div>
+
+    <!-- EARTHWORK TAB -->
+    <div class="tab-panel" id="ew-panel">
+      <div id="ew-inner">
+        <div class="empty"><div class="empty-icon">🏗</div><div class="empty-title">No Calculations Yet</div><div class="empty-sub">Upload data, set Formation Level or Design Surface, then click Generate</div></div>
+      </div>
+    </div>
+
+    <!-- EXPORT TAB -->
+    <div class="tab-panel" id="exp-panel">
+      <div class="exp-cards">
+        <div class="exp-card" style="border-left:3px solid #1a7a50;">
+          <div class="exp-title">📊 Grid Report — Excel</div>
+          <div class="exp-desc">Full grid report with <strong>3 sheets</strong>: (1) Grid data — Easting, Northing, EGL, DES, DIFF with Cut/Fill colour coding; (2) Summary — metadata + volume table; (3) Cross Sections. Ready to open in Excel / LibreOffice.</div>
+          <button class="exp-btn" style="border-color:#1a7a50;color:#1a7a50;" onclick="exportGridExcel()">⬇ Download .xlsx</button>
+        </div>
+        <div class="exp-card">
+          <div class="exp-title">📋 Full Grid Data CSV</div>
+          <div class="exp-desc">Exports all grid nodes: Easting, Northing, Existing RL, Design RL, Depth (Exist−Design), Boundary Status, Cut/Fill label.</div>
+          <button class="exp-btn" onclick="exportGridCSV()">Download Grid CSV</button>
+        </div>
+        <div class="exp-card">
+          <div class="exp-title">📈 Volume Summary CSV</div>
+          <div class="exp-desc">Grid Method, Average End Area, Prismoidal — all three methods with Cut, Fill, Net volumes in a single file.</div>
+          <button class="exp-btn" onclick="exportSummaryCSV()">Download Summary CSV</button>
+        </div>
+        <div class="exp-card">
+          <div class="exp-title">📐 Cross-Sections CSV</div>
+          <div class="exp-desc">E–W cross-section data row by row: N coord, Cut Area, Fill Area, section width — used for AEA and Prismoidal.</div>
+          <button class="exp-btn" onclick="exportSectionsCSV()">Download Sections CSV</button>
+        </div>
+        <div class="exp-card">
+          <div class="exp-title">🗺 Design Grid CSV</div>
+          <div class="exp-desc">Design surface only — every in-boundary grid node with interpolated Design RL.</div>
+          <button class="exp-btn" onclick="exportDesignGridCSV()">Download Design CSV</button>
+        </div>
+        <div class="exp-card">
+          <div class="exp-title">🖨 Print / PDF</div>
+          <div class="exp-desc">Opens print dialog. Switch to Contour Map tab first for best output.</div>
+          <button class="exp-btn" onclick="window.print()">Print / PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const S = {
+  surveyPts:[], boundaryPts:[], designBndPts:[], avgBndPts:[], designPts:[],
+  grid:null, nRows:0, nCols:0, eStart:0, nStart:0,
+  gridSize:5, ci:1, dci:1, idwPow:2,
+  flMode:'single',
+  formationRL:null,
+  existContours:[], designContours:[],
+  hMin:0, hMax:0, dhMin:0, dhMax:0,
+  eMin:0, eMax:0, nMin:0, nMax:0,
+  cfMin:0, cfMax:0,
+  volumes:null, sections:null,
+  colorMode:'elev',
+  layers:{filled:true,contours:true,labels:true,cutfill:true,dcontours:true,dlabels:true,
+          gridlabels:true,grid:true,
+          boundary:true,dboundary:true,avgboundary:true,
+          points:true,dpoints:true}
+};
+
+let tx=0,ty=0,sc=1,isDrag=false,dragX=0,dragY=0;
+
+// ═══════════════════════════════════════════════════
+// CSV PARSER
+// Column order (fallback when headers not found):
+//   0=Point ID  1=Easting  2=Northing  3=Height  4=Remark
+// ═══════════════════════════════════════════════════
+function parseCSV(text){
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(lines.length<2) return [];
+  const hdr=lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/[^a-z0-9 _]/g,''));
+
+  // Header detection — order matters: more specific first
+  const fi=(...names)=>{
+    for(const n of names){
+      const i=hdr.findIndex(h=>h===n||h.startsWith(n)||h.includes(n));
+      if(i>=0) return i;
+    }
+    return -1;
+  };
+
+  const iId = fi('point id','pt id','ptid','point_id','pt_id','name','id','pt','no','stn');
+  const iE  = fi('easting','east','x coord','x_coord','xcoord','coord e','x');
+  const iN  = fi('northing','north','y coord','y_coord','ycoord','coord n','y');
+  const iH  = fi('height','elev','elevation','rl','reduced level','reduced_level','level','z','h');
+  const iR  = fi('remark','remarks','code','desc','description','note');
+
+  // Fallback column positions: ID=0, E=1, N=2, H=3, Remark=4
+  const gc=(row,idx,fb)=>idx>=0?(row[idx]??''):(row[fb]??'');
+
+  const result = lines.slice(1).map(line=>{
+    const c=line.split(',').map(s=>s.trim());
+    if(c.length<3) return null;
+    const e=parseFloat(gc(c,iE,1));
+    const n=parseFloat(gc(c,iN,2));
+    const h=parseFloat(gc(c,iH,3));
+    if(isNaN(n)||isNaN(e)||isNaN(h)) return null;
+    return {id:gc(c,iId,0)||'',n,e,h,remark:gc(c,iR,4)||''};
+  }).filter(Boolean);
+
+  return result;
+}
+
+// ═══════════════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════════════
+function handleFile(evt,type){
+  const file=evt.target.files[0]; if(!file) return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='xlsx'||ext==='xls'||ext==='ods'){
+    // Excel — read as ArrayBuffer then parse with SheetJS
+    const reader=new FileReader();
+    reader.onload=e=>{
+      try{
+        const wb=XLSX.read(e.target.result,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        // Convert sheet to array of arrays
+        const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+        if(rows.length<2){setStatus('Excel file appears empty','err');return;}
+        // Rebuild as CSV text so we can reuse parseCSV
+        const csv=rows.map(r=>r.map(c=>String(c).trim()).join(',')).join('\n');
+        const pts=parseCSV(csv);
+        if(pts.length===0){setStatus('No valid points found in Excel. Check columns: Point ID, Easting, Northing, Height','err');return;}
+        loadPointsForType(pts,file.name,type);
+      }catch(err){
+        setStatus('Excel read error: '+err.message,'err');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    // CSV / TXT — read as text
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const pts=parseCSV(e.target.result);
+      if(pts.length===0){setStatus('No valid points found. Check file format.','err');return;}
+      loadPointsForType(pts,file.name,type);
+    };
+    reader.readAsText(file);
+  }
+}
+
+function loadPointsForType(pts,name,type){
+  loadData(pts,name,type);
+}
+
+function loadData(pts,name,type){
+  if(type==='survey'){
+    S.surveyPts=pts;
+    document.getElementById('uz-survey-name').textContent=name;
+    document.getElementById('uz-survey-cnt').textContent=pts.length+' points loaded';
+    document.getElementById('hs-pts').textContent=pts.length;
+  } else if(type==='boundary'){
+    S.boundaryPts=pts;
+    document.getElementById('uz-bnd-name').textContent=name;
+    document.getElementById('uz-bnd-cnt').textContent=pts.length+' pts';
+    document.getElementById('hs-bnd').textContent=pts.length;
+    tryAverageBoundaries();
+  } else if(type==='dboundary'){
+    S.designBndPts=pts;
+    document.getElementById('uz-dbnd-name').textContent=name;
+    document.getElementById('uz-dbnd-cnt').textContent=pts.length+' pts';
+    document.getElementById('hs-dbnd').textContent=pts.length;
+    tryAverageBoundaries();
+  } else if(type==='design'){
+    S.designPts=pts;
+    document.getElementById('uz-design-name').textContent=name;
+    document.getElementById('uz-design-cnt').textContent=pts.length+' design points';
+    document.getElementById('hs-design').textContent=pts.length;
+  }
+  checkGenerateBtn();
+  setStatus(pts.length+' points loaded from '+name,'ok');
+}
+
+// ═══════════════════════════════════════════════════
+// BOUNDARY AVERAGING
+// ═══════════════════════════════════════════════════
+
+// Signed area (positive = CCW, negative = CW)
+function signedArea(pts){
+  let a=0;
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+    a+=(pts[j].e+pts[i].e)*(pts[j].n-pts[i].n);
+  }
+  return a/2;
+}
+
+// Polygon perimeter length
+function perimeter(pts){
+  let len=0;
+  for(let i=0;i<pts.length;i++){
+    const j=(i+1)%pts.length;
+    len+=Math.hypot(pts[j].e-pts[i].e,pts[j].n-pts[i].n);
+  }
+  return len;
+}
+
+// Resample polygon to N equally-spaced points along perimeter
+function resamplePoly(pts,N){
+  const perim=perimeter(pts);
+  const step=perim/N;
+  const result=[];
+  let dist=0,seg=0;
+  let prev=pts[0];
+  result.push({e:prev.e,n:prev.n});
+  for(let i=1;i<N;i++){
+    const target=i*step;
+    while(dist<target){
+      const next=pts[(seg+1)%pts.length];
+      const segLen=Math.hypot(next.e-prev.e,next.n-prev.n);
+      if(dist+segLen>=target){
+        const t=(target-dist)/segLen;
+        result.push({e:prev.e+(next.e-prev.e)*t,n:prev.n+(next.n-prev.n)*t});
+        break;
+      }
+      dist+=segLen;seg=(seg+1)%pts.length;prev=pts[seg];
+    }
+  }
+  return result;
+}
+
+// Find index in poly B whose point is closest to poly A's point 0
+function bestStartIndex(A,B){
+  let best=0,bestD=Infinity;
+  for(let i=0;i<B.length;i++){
+    const d=Math.hypot(B[i].e-A[0].e,B[i].n-A[0].n);
+    if(d<bestD){bestD=d;best=i;}
+  }
+  return best;
+}
+
+// Main: merge existing + design boundaries → averaged polygon
+function tryAverageBoundaries(){
+  const infoEl=document.getElementById('avg-bnd-info');
+  const A=S.boundaryPts, B=S.designBndPts;
+
+  // If only one boundary loaded, averaged = that one
+  if(A.length<3&&B.length<3){S.avgBndPts=[];document.getElementById('hs-avgbnd').textContent='—';infoEl.style.display='none';return;}
+  if(A.length<3){S.avgBndPts=B;document.getElementById('hs-avgbnd').textContent=B.length+' (design only)';infoEl.style.display='none';return;}
+  if(B.length<3){S.avgBndPts=A;document.getElementById('hs-avgbnd').textContent=A.length+' (exist only)';infoEl.style.display='none';return;}
+
+  // 1. Normalise winding — both must be same direction (CCW positive)
+  let pA=[...A], pB=[...B];
+  if(signedArea(pA)<0) pA=pA.reverse();
+  if(signedArea(pB)<0) pB=pB.reverse();
+
+  // 2. Choose N = larger of the two counts × 4 (smooth result), capped at 400
+  const N=Math.min(400, Math.max(pA.length,pB.length)*4);
+
+  // 3. Resample both to N points
+  const rA=resamplePoly(pA,N);
+  const rB=resamplePoly(pB,N);
+
+  // 4. Align start: rotate rB so its first point is closest to rA[0]
+  const startIdx=bestStartIndex(rA,rB);
+  const rBa=[...rB.slice(startIdx),...rB.slice(0,startIdx)];
+
+  // 5. Check alignment quality — if reversed still gives better match, flip
+  const fwdDist=rBa.reduce((s,p,i)=>s+Math.hypot(p.e-rA[i].e,p.n-rA[i].n),0);
+  const revB=[...rBa].reverse();
+  const revStartIdx=bestStartIndex(rA,revB);
+  const revBa=[...revB.slice(revStartIdx),...revB.slice(0,revStartIdx)];
+  const revDist=revBa.reduce((s,p,i)=>s+Math.hypot(p.e-rA[i].e,p.n-rA[i].n),0);
+  const aligned=fwdDist<=revDist?rBa:revBa;
+
+  // 6. Average XY pairs
+  const avg=rA.map((p,i)=>({e:(p.e+aligned[i].e)/2,n:(p.n+aligned[i].n)/2}));
+
+  // 7. Compute quality stats
+  const dists=rA.map((p,i)=>Math.hypot(p.e-aligned[i].e,p.n-aligned[i].n));
+  const maxOff=Math.max(...dists).toFixed(3);
+  const avgOff=(dists.reduce((a,b)=>a+b,0)/dists.length).toFixed(3);
+  const perimExist=perimeter(pA).toFixed(1);
+  const perimDesign=perimeter(pB).toFixed(1);
+
+  S.avgBndPts=avg;
+  document.getElementById('hs-avgbnd').textContent=N;
+
+  infoEl.style.display='block';
+  infoEl.innerHTML=
+    `✅ Boundaries averaged — ${N} resampled nodes<br>`+
+    `Exist: ${A.length} pts · ${perimExist} m perimeter<br>`+
+    `Design: ${B.length} pts · ${perimDesign} m perimeter<br>`+
+    `Avg offset: <strong>${avgOff} m</strong> · Max: <strong>${maxOff} m</strong><br>`+
+    `<span style="opacity:.7">Clipping uses averaged boundary.</span>`;
+
+  // Re-render if grid already exists
+  if(S.grid) renderCanvas();
+}
+
+function checkGenerateBtn(){
+  const surveyOk=S.surveyPts.length>=3;
+  const formationOk=S.flMode==='single'||(S.flMode==='design'&&S.designPts.length>=3);
+  document.getElementById('btn-gen').disabled=!(surveyOk&&formationOk);
+  // Highlight design upload if design mode but no design pts yet
+  const uz=document.getElementById('uz-design');
+  if(S.flMode==='design'&&S.designPts.length<3){
+    uz.style.borderColor='rgba(176,108,255,.6)';
+    uz.style.boxShadow='0 0 8px rgba(176,108,255,.2)';
+  } else {
+    uz.style.borderColor='';uz.style.boxShadow='';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// MODE SWITCH
+// ═══════════════════════════════════════════════════
+function switchFLMode(mode){
+  S.flMode=mode;
+  // Radio dots
+  const rdS=document.getElementById('rd-single');
+  const rdD=document.getElementById('rd-design');
+  rdS.className='radio-dot'+(mode==='single'?' active':'');
+  rdD.className='radio-dot'+(mode==='design'?' active design':'');
+  // Radio rows
+  const rrS=document.getElementById('rl-row-single');
+  const rrD=document.getElementById('rl-row-design');
+  rrS.className='radio-row'+(mode==='single'?' active-row':'');
+  rrD.className='radio-row'+(mode==='design'?' active-row design-row':'');
+  // Sections
+  document.getElementById('fl-single-sec').style.display=mode==='single'?'block':'none';
+  document.getElementById('fl-design-sec').style.display=mode==='design'?'block':'none';
+  // Badge
+  const badge=document.getElementById('mode-badge');
+  badge.style.display='flex';
+  badge.textContent=mode==='single'?'⚡ Flat FL Mode':'🏗 Design Surface Mode';
+  badge.style.background=mode==='design'?'rgba(176,108,255,.15)':'rgba(232,160,32,.1)';
+  badge.style.borderColor=mode==='design'?'rgba(176,108,255,.35)':'rgba(232,160,32,.3)';
+  badge.style.color=mode==='design'?'var(--purple)':'var(--accent)';
+  checkGenerateBtn();
+}
+
+// ═══════════════════════════════════════════════════
+// GEOMETRY
+// ═══════════════════════════════════════════════════
+function pointInPolygon(n,e,poly){
+  let inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const ei=poly[i].e,ni=poly[i].n,ej=poly[j].e,nj=poly[j].n;
+    if((ei>e)!==(ej>e)&&n<(nj-ni)*(e-ei)/(ej-ei)+ni) inside=!inside;
+  }
+  return inside;
+}
+
+function idw(n,e,pts,pow,k=20){
+  const near=pts.map(p=>({p,d:Math.hypot(p.n-n,p.e-e)})).sort((a,b)=>a.d-b.d).slice(0,k);
+  if(near[0].d<1e-10) return near[0].p.h;
+  let ws=0,vs=0;
+  for(const{p,d}of near){const w=1/Math.pow(d,pow);ws+=w;vs+=w*p.h;}
+  return vs/ws;
+}
+
+// ═══════════════════════════════════════════════════
+// GRID GENERATION
+// ═══════════════════════════════════════════════════
+function generateGrid(){
+  // Clipping polygon priority: averaged → existing → none
+  const clipPoly = S.avgBndPts.length>=3 ? S.avgBndPts :
+                   S.boundaryPts.length>=3 ? S.boundaryPts : null;
+  // Extent: use clip polygon if available, else survey points
+  const extentSrc = clipPoly || S.surveyPts;
+  const ns=extentSrc.map(p=>p.n), es=extentSrc.map(p=>p.e);
+  const hs=S.surveyPts.map(p=>p.h);
+  S.nMin=Math.min(...ns);S.nMax=Math.max(...ns);
+  S.eMin=Math.min(...es);S.eMax=Math.max(...es);
+  S.hMin=Math.min(...hs);S.hMax=Math.max(...hs);
+
+  const gs=S.gridSize;
+  S.eStart=Math.floor(S.eMin/gs)*gs;
+  S.nStart=Math.ceil(S.nMax/gs)*gs;
+  S.nCols=Math.ceil((S.eMax-S.eStart)/gs)+2;
+  S.nRows=Math.ceil((S.nStart-S.nMin)/gs)+2;
+  const hasDesign=S.flMode==='design'&&S.designPts.length>=3;
+  const flatFL=S.flMode==='single'&&S.formationRL!==null?S.formationRL:null;
+
+  S.grid=[];
+  const cfVals=[];
+  for(let r=0;r<S.nRows;r++){
+    const row=[];
+    const pn=S.nStart-r*gs;
+    for(let c=0;c<S.nCols;c++){
+      const pe=S.eStart+c*gs;
+      const inB=clipPoly?pointInPolygon(pn,pe,clipPoly):true;
+      const existH=inB?idw(pn,pe,S.surveyPts,S.idwPow):null;
+      let designH=null;
+      if(inB){
+        if(hasDesign) designH=idw(pn,pe,S.designPts,S.idwPow);
+        else if(flatFL!==null) designH=flatFL;
+      }
+      const depth=(existH!==null&&designH!==null)?existH-designH:null;
+      if(depth!==null) cfVals.push(depth);
+      row.push({n:pn,e:pe,h:existH,dh:designH,depth,inB,r,c});
+    }
+    S.grid.push(row);
+  }
+
+  // Design RL range
+  if(S.flMode==='design'&&S.designPts.length>=3){
+    const dhs=S.designPts.map(p=>p.h);
+    S.dhMin=Math.min(...dhs);S.dhMax=Math.max(...dhs);
+    document.getElementById('hs-drl').textContent=S.dhMin.toFixed(1)+'–'+S.dhMax.toFixed(1);
+  } else if(flatFL!==null){
+    S.dhMin=flatFL;S.dhMax=flatFL;
+    document.getElementById('hs-drl').textContent=flatFL.toFixed(3);
+  }
+
+  if(cfVals.length){S.cfMin=Math.min(...cfVals);S.cfMax=Math.max(...cfVals);}
+  document.getElementById('hs-grid').textContent=S.nRows*S.nCols;
+  document.getElementById('hs-rl').textContent=S.hMin.toFixed(1)+'–'+S.hMax.toFixed(1);
+}
+
+// ═══════════════════════════════════════════════════
+// MARCHING SQUARES
+// ═══════════════════════════════════════════════════
+const MS_TABLE=[
+  [],[  [3,2]],[  [2,1]],[  [3,1]],
+  [[0,1]],[[0,1],[3,2]],[[0,2]],[[0,3]],
+  [[0,3]],[[0,2]],[[0,3],[2,1]],[[0,1]],
+  [[1,3]],[[2,1]],[[3,2]],[]
+];
+function edgePt(eIdx,r,c,tl,tr,br,bl,lev){
+  const lerp=(a,b)=>(lev-a)/((b-a)||1e-10);
+  if(eIdx===0) return{ri:r,       ci:c+lerp(tl,tr)};
+  if(eIdx===1) return{ri:r+lerp(tr,br),ci:c+1};
+  if(eIdx===2) return{ri:r+1,     ci:c+lerp(bl,br)};
+               return{ri:r+lerp(tl,bl),ci:c};
+}
+function buildContours(getH,ci){
+  if(!S.grid) return[];
+  let vmin=Infinity,vmax=-Infinity;
+  for(let r=0;r<S.nRows;r++) for(let c=0;c<S.nCols;c++){const v=getH(r,c);if(v!==null){vmin=Math.min(vmin,v);vmax=Math.max(vmax,v);}}
+  if(vmin===Infinity) return[];
+  const contours=[];
+  const first=Math.ceil(vmin/ci)*ci;
+  for(let lev=first;lev<=vmax+1e-9;lev=Math.round((lev+ci)*1e8)/1e8){
+    const segs=[];
+    for(let r=0;r<S.nRows-1;r++){
+      for(let c=0;c<S.nCols-1;c++){
+        const tl=getH(r,c),tr=getH(r,c+1),br=getH(r+1,c+1),bl=getH(r+1,c);
+        if(tl===null||tr===null||br===null||bl===null) continue;
+        const idx=(tl>lev?8:0)|(tr>lev?4:0)|(br>lev?2:0)|(bl>lev?1:0);
+        for(const[e1,e2]of MS_TABLE[idx])
+          segs.push({p1:edgePt(e1,r,c,tl,tr,br,bl,lev),p2:edgePt(e2,r,c,tl,tr,br,bl,lev)});
+      }
+    }
+    contours.push({level:lev,segs});
+  }
+  return contours;
+}
+
+// ═══════════════════════════════════════════════════
+// COLOR SCALES
+// ═══════════════════════════════════════════════════
+const EXIST_STOPS=[[0,[41,128,185]],[0.25,[39,174,96]],[0.5,[241,196,15]],[0.75,[230,126,34]],[1,[192,57,43]]];
+const DESIGN_STOPS=[[0,[74,26,140]],[0.4,[176,108,255]],[1,[224,196,255]]];
+
+function lerp3(stops,t,alpha=0.8){
+  t=Math.max(0,Math.min(1,t));
+  for(let i=0;i<stops.length-1;i++){
+    if(t<=stops[i+1][0]){
+      const lt=(t-stops[i][0])/(stops[i+1][0]-stops[i][0]);
+      const a=stops[i][1],b=stops[i+1][1];
+      return`rgba(${~~(a[0]+(b[0]-a[0])*lt)},${~~(a[1]+(b[1]-a[1])*lt)},${~~(a[2]+(b[2]-a[2])*lt)},${alpha})`;
+    }
+  }
+  const last=stops[stops.length-1][1];
+  return`rgba(${last[0]},${last[1]},${last[2]},${alpha})`;
+}
+function existColor(h,a=0.75){
+  return lerp3(EXIST_STOPS,S.hMax===S.hMin?0.5:(h-S.hMin)/(S.hMax-S.hMin),a);
+}
+function designColor(h,a=0.75){
+  return lerp3(DESIGN_STOPS,S.dhMax===S.dhMin?0.5:(h-S.dhMin)/(S.dhMax-S.dhMin),a);
+}
+function cfColor(depth,a=0.85){
+  if(depth===null) return'rgba(0,0,0,0)';
+  if(depth>0){// CUT — red
+    const t=Math.min(1,depth/(Math.max(S.cfMax,0.01)));
+    return`rgba(255,${~~(79-t*50)},${~~(94-t*70)},${a*(0.3+t*0.55)})`;
+  }else{// FILL — green
+    const t=Math.min(1,Math.abs(depth)/(Math.max(Math.abs(S.cfMin),0.01)));
+    return`rgba(${~~(46-t*30)},${~~(204-t*30)},${~~(138-t*40)},${a*(0.3+t*0.55)})`;
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// CANVAS TRANSFORMS
+// ═══════════════════════════════════════════════════
+function surveyToCanvas(n,e){return[tx+e*sc,ty-n*sc];}
+function canvasToSurvey(x,y){return{n:(ty-y)/sc,e:(x-tx)/sc};}
+function gridRC(ri,ci){return surveyToCanvas(S.nStart-ri*S.gridSize,S.eStart+ci*S.gridSize);}
+
+function fitCanvas(){
+  const cv=document.getElementById('map-canvas');
+  const m=50,W=cv.width-2*m,H=cv.height-2*m;
+  const eR=S.eMax-S.eMin||1,nR=S.nMax-S.nMin||1;
+  sc=Math.min(W/eR,H/nR);
+  tx=m+(W-eR*sc)/2-S.eMin*sc;
+  ty=cv.height-m-(H-nR*sc)/2+S.nMin*sc;
+}
+function adjustZoom(f){
+  const cv=document.getElementById('map-canvas');
+  const cx=cv.width/2,cy=cv.height/2;
+  tx=cx+(tx-cx)*f;ty=cy+(ty-cy)*f;sc*=f;renderCanvas();
+}
+
+// ═══════════════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════════════
+function renderCanvas(){
+  const cv=document.getElementById('map-canvas');
+  const ctx=cv.getContext('2d');
+  const cst=getComputedStyle(document.body);
+  const cvBg=cst.getPropertyValue('--cv-bg').trim();
+  const cvAxisCol=cst.getPropertyValue('--cv-axis').trim();
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle=cvBg;ctx.fillRect(0,0,cv.width,cv.height);
+  if(!S.grid){
+    ctx.font='13px IBM Plex Mono';ctx.fillStyle=cvAxisCol;ctx.textAlign='center';
+    ctx.fillText('Upload survey CSV to begin',cv.width/2,cv.height/2);
+    return;
+  }
+  const gs=S.gridSize,cellPx=gs*sc;
+  const cm=S.colorMode;
+  const hasDesignData=S.grid[0]&&S.grid[0][0].dh!==null;
+
+  // ── FILLED BANDS ─────────────────────────────────
+  if(S.layers.filled||S.layers.cutfill){
+    for(let r=0;r<S.nRows-1;r++){
+      for(let c=0;c<S.nCols-1;c++){
+        const cell=S.grid[r][c];
+        if(!cell.inB||cell.h===null) continue;
+        const[px,py]=gridRC(r,c);
+        let col=null;
+        if(cm==='elev'&&S.layers.filled) col=existColor(cell.h);
+        else if(cm==='design'&&S.layers.filled&&cell.dh!==null) col=designColor(cell.dh);
+        else if(cm==='cutfill'&&S.layers.cutfill&&cell.depth!==null) col=cfColor(cell.depth);
+        if(col){ctx.fillStyle=col;ctx.fillRect(px,py,cellPx,cellPx);}
+        // Overlay cut/fill when in elevation mode
+        if(cm==='elev'&&S.layers.cutfill&&cell.depth!==null&&S.layers.filled){
+          ctx.fillStyle=cfColor(cell.depth,0.45);
+          ctx.fillRect(px,py,cellPx,cellPx);
+        }
+      }
+    }
+  }
+
+  // ── EXISTING CONTOURS (solid) ─────────────────────
+  if(S.layers.contours){
+    S.existContours.forEach(({level,segs})=>{
+      ctx.beginPath();
+      const isMajor=(Math.round(level/S.ci)%(5)===0);
+      ctx.strokeStyle=existColor(level,0.95);
+      ctx.lineWidth=isMajor?2:1;
+      ctx.setLineDash([]);
+      segs.forEach(({p1,p2})=>{
+        const[x1,y1]=gridRC(p1.ri,p1.ci),[x2,y2]=gridRC(p2.ri,p2.ci);
+        ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+      });
+      ctx.stroke();
+    });
+  }
+
+  // ── DESIGN CONTOURS (dashed, purple) ──────────────
+  if(S.layers.dcontours&&S.designContours.length>0){
+    ctx.setLineDash([6,5]);
+    S.designContours.forEach(({level,segs})=>{
+      if(segs.length===0) return;
+      ctx.beginPath();
+      ctx.strokeStyle='rgba(176,108,255,0.9)';
+      ctx.lineWidth=1.5;
+      segs.forEach(({p1,p2})=>{
+        const[x1,y1]=gridRC(p1.ri,p1.ci),[x2,y2]=gridRC(p2.ri,p2.ci);
+        ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+      });
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+  }
+
+  // ── EXISTING CONTOUR LABELS ────────────────────────
+  if(S.layers.labels&&cellPx>14){
+    const cs2=getComputedStyle(document.body);
+    const lblBg=cs2.getPropertyValue('--cv-lbl-bg').trim();
+    ctx.setLineDash([]);
+    const fs=Math.max(8,Math.min(13,cellPx*0.6));
+    ctx.font=`${fs}px IBM Plex Mono`;ctx.textAlign='center';ctx.textBaseline='middle';
+    S.existContours.forEach(({level,segs})=>{
+      if(!segs.length) return;
+      const seg=segs[Math.floor(segs.length/2)];
+      const{p1,p2}=seg;
+      const[x1,y1]=gridRC(p1.ri,p1.ci),[x2,y2]=gridRC(p2.ri,p2.ci);
+      const mx=(x1+x2)/2,my=(y1+y2)/2;
+      ctx.fillStyle=lblBg;ctx.fillRect(mx-19,my-8,38,16);
+      ctx.fillStyle=existColor(level,1);
+      ctx.fillText(level.toFixed(level<10&&S.ci<1?2:1),mx,my);
+    });
+  }
+
+  // ── DESIGN CONTOUR LABELS ──────────────────────────
+  if(S.layers.dlabels&&S.designContours.length>0&&cellPx>18){
+    const cs3=getComputedStyle(document.body);
+    const lblBg2=cs3.getPropertyValue('--cv-lbl-bg2').trim();
+    const fs=Math.max(7,Math.min(11,cellPx*0.5));
+    ctx.font=`italic ${fs}px IBM Plex Mono`;ctx.textAlign='center';ctx.textBaseline='middle';
+    S.designContours.forEach(({level,segs})=>{
+      if(segs.length<2) return;
+      const seg=segs[Math.floor(segs.length*0.3)];
+      const{p1,p2}=seg;
+      const[x1,y1]=gridRC(p1.ri,p1.ci),[x2,y2]=gridRC(p2.ri,p2.ci);
+      const mx=(x1+x2)/2,my=(y1+y2)/2;
+      ctx.fillStyle=lblBg2;ctx.fillRect(mx-17,my-7,34,14);
+      ctx.fillStyle='rgba(176,108,255,0.95)';
+      ctx.fillText('D:'+level.toFixed(1),mx,my);
+    });
+  }
+
+  // ── GRID NODES + EGL/DES/DIFF LABELS ──────────────
+  // Helper: read CSS variable from body (theme-aware)
+  const cs=getComputedStyle(document.body);
+  const cvNode=cs.getPropertyValue('--cv-node').trim();
+  const cvLblBg=cs.getPropertyValue('--cv-lbl-bg').trim();
+  const cvLblBg2=cs.getPropertyValue('--cv-lbl-bg2').trim();
+  const lblEgl=cs.getPropertyValue('--lbl-egl').trim();
+  const lblDes=cs.getPropertyValue('--lbl-des').trim();
+  const lblCut=cs.getPropertyValue('--lbl-cut').trim();
+  const lblFill=cs.getPropertyValue('--lbl-fill').trim();
+  const lblZero=cs.getPropertyValue('--lbl-zero').trim();
+
+  // Min cell size to show labels (pixels)
+  const LABEL_MIN_PX = 52;
+  const showLabels = S.layers.gridlabels && cellPx >= LABEL_MIN_PX;
+
+  for(let r=0;r<S.nRows;r++) for(let c=0;c<S.nCols;c++){
+    const cell=S.grid[r][c];
+    if(!cell.inB) continue;
+    const[x,y]=gridRC(r,c);
+
+    // Node dot
+    if(S.layers.grid){
+      const nr=Math.max(1.5,Math.min(4,cellPx*0.055));
+      ctx.beginPath();ctx.arc(x,y,nr,0,Math.PI*2);
+      ctx.fillStyle=cvNode;ctx.fill();
+    }
+
+    // EGL / DES / CUT/FILL labels at each grid intersection
+    if(showLabels && cell.h!==null){
+      const hasD=cell.dh!==null;
+      const lineH=Math.max(9,Math.min(13,cellPx*0.115));
+      const fs=Math.max(7,Math.min(11,cellPx*0.095));
+      ctx.textAlign='left';ctx.textBaseline='top';
+
+      // ── Determine cut/fill status ──
+      let isCut=false,isFill=false,isAt=false,diff=0,absDiff=0;
+      if(hasD){
+        diff=cell.h-cell.dh;
+        absDiff=Math.abs(diff);
+        isCut=diff>0.001;
+        isFill=diff<-0.001;
+        isAt=!isCut&&!isFill;
+      }
+
+      // ── Background box ─────────────────────────────
+      // 3 lines if design data, 1 line otherwise
+      const nLines=hasD?3:1;
+      const bw=cellPx*0.9;
+      const bh=nLines*lineH+8+(hasD?4:0);
+      const bx=x+cellPx*0.05;
+      const by=y+cellPx*0.05;
+
+      // Semi-transparent dark/light bg
+      ctx.fillStyle=cvLblBg;
+      if(ctx.roundRect) ctx.roundRect(bx,by,bw,bh,3);
+      else ctx.rect(bx,by,bw,bh);
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(bx,by,bw,bh,3);
+      else ctx.rect(bx,by,bw,bh);
+      ctx.fill();
+
+      const pad=4;
+
+      // ── Line 1: EGL ────────────────────────────────
+      ctx.font=`600 ${fs}px IBM Plex Mono`;
+      ctx.fillStyle=lblEgl;
+      ctx.fillText(`EGL:${cell.h.toFixed(3)}`,bx+pad,by+pad);
+
+      if(hasD){
+        // ── Line 2: DES ──────────────────────────────
+        ctx.fillStyle=lblDes;
+        ctx.fillText(`DES:${cell.dh.toFixed(3)}`,bx+pad,by+pad+lineH);
+
+        // ── Line 3: CUT / FILL / AT DESIGN ──────────
+        // Coloured pill background for status
+        const statusY=by+pad+lineH*2;
+        const statusLabel=isCut?`▲ CUT  ${absDiff.toFixed(3)}m`
+                         :isFill?`▼ FILL ${absDiff.toFixed(3)}m`
+                         :`◼ AT DESIGN`;
+        const statusBg=isCut?'rgba(255,60,70,0.25)':isFill?'rgba(46,204,138,0.22)':'rgba(100,130,160,0.18)';
+        const statusCol=isCut?lblCut:isFill?lblFill:lblZero;
+
+        // Pill bg
+        ctx.fillStyle=statusBg;
+        const pillW=bw-pad*2, pillH=lineH+2;
+        if(ctx.roundRect){ctx.beginPath();ctx.roundRect(bx+pad-2,statusY-1,pillW,pillH,2);ctx.fill();}
+        else{ctx.fillRect(bx+pad-2,statusY-1,pillW,pillH);}
+
+        ctx.font=`800 ${fs}px IBM Plex Mono`;
+        ctx.fillStyle=statusCol;
+        ctx.fillText(statusLabel,bx+pad,statusY);
+      }
+    }
+  }
+
+  // ── EXISTING BOUNDARY (teal dashed) ───────────────
+  if(S.layers.boundary&&S.boundaryPts.length>=3){
+    ctx.beginPath();
+    S.boundaryPts.forEach((p,i)=>{
+      const[x,y]=surveyToCanvas(p.n,p.e);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.closePath();
+    ctx.strokeStyle='#00c9a7';ctx.lineWidth=1.5;ctx.setLineDash([8,5]);ctx.stroke();
+    ctx.fillStyle='rgba(0,201,167,.02)';ctx.fill();
+    ctx.setLineDash([]);
+    // Label
+    if(S.boundaryPts.length>0){
+      const fp=S.boundaryPts[0];const[lx,ly]=surveyToCanvas(fp.n,fp.e);
+      ctx.font='bold 8px IBM Plex Mono';ctx.fillStyle='#00c9a7';ctx.textAlign='left';
+      ctx.fillText('EXIST BND',lx+4,ly-4);
+    }
+  }
+
+  // ── DESIGN BOUNDARY (amber dashed) ────────────────
+  if(S.layers.dboundary&&S.designBndPts.length>=3){
+    ctx.beginPath();
+    S.designBndPts.forEach((p,i)=>{
+      const[x,y]=surveyToCanvas(p.n,p.e);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.closePath();
+    ctx.strokeStyle='#e8a020';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.stroke();
+    ctx.fillStyle='rgba(232,160,32,.02)';ctx.fill();
+    ctx.setLineDash([]);
+    if(S.designBndPts.length>0){
+      const fp=S.designBndPts[0];const[lx,ly]=surveyToCanvas(fp.n,fp.e);
+      ctx.font='bold 8px IBM Plex Mono';ctx.fillStyle='#e8a020';ctx.textAlign='left';
+      ctx.fillText('DESIGN BND',lx+4,ly+12);
+    }
+  }
+
+  // ── AVERAGED BOUNDARY (white/dark solid) ──────────
+  if(S.layers.avgboundary&&S.avgBndPts.length>=3){
+    const avgCol=getComputedStyle(document.body).getPropertyValue('--cv-scalebar').trim();
+    ctx.beginPath();
+    S.avgBndPts.forEach((p,i)=>{
+      const[x,y]=surveyToCanvas(p.n,p.e);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.closePath();
+    ctx.strokeStyle=avgCol;ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.015)';ctx.fill();
+    // Label at centroid approx
+    const cx=S.avgBndPts.reduce((a,p)=>a+p.e,0)/S.avgBndPts.length;
+    const cy=S.avgBndPts.reduce((a,p)=>a+p.n,0)/S.avgBndPts.length;
+    const[lx,ly]=surveyToCanvas(cy,cx);
+    ctx.font='bold 9px IBM Plex Mono';ctx.fillStyle=avgCol;ctx.textAlign='center';
+    ctx.fillText('AVG BOUNDARY',lx,ly);
+  }
+
+  // ── SURVEY POINTS ──────────────────────────────────
+  if(S.layers.points){
+    const ptStroke=getComputedStyle(document.body).getPropertyValue('--cv-bg').trim();
+    S.surveyPts.forEach(p=>{
+      const[x,y]=surveyToCanvas(p.n,p.e);
+      ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);
+      ctx.fillStyle='#e8a020';ctx.fill();
+      ctx.strokeStyle=ptStroke;ctx.lineWidth=0.8;ctx.stroke();
+    });
+    if(sc>1.5){
+      ctx.font='8px IBM Plex Mono';ctx.fillStyle='rgba(232,160,32,.9)';ctx.textAlign='left';
+      S.surveyPts.forEach(p=>{
+        const[x,y]=surveyToCanvas(p.n,p.e);
+        ctx.fillText(p.id,x+4,y-3);
+      });
+    }
+  }
+
+  // ── DESIGN POINTS ──────────────────────────────────
+  if(S.layers.dpoints&&S.designPts.length>0){
+    const ptStroke2=getComputedStyle(document.body).getPropertyValue('--cv-bg').trim();
+    S.designPts.forEach(p=>{
+      const[x,y]=surveyToCanvas(p.n,p.e);
+      ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);
+      ctx.fillStyle='rgba(176,108,255,0.85)';ctx.fill();
+      ctx.strokeStyle=ptStroke2;ctx.lineWidth=0.7;ctx.stroke();
+    });
+  }
+
+  drawScaleBar(ctx,cv);
+  drawGrid(ctx,cv);
+}
+
+function drawScaleBar(ctx,cv){
+  const cs=getComputedStyle(document.body);
+  const col=cs.getPropertyValue('--cv-scalebar').trim();
+  const raw=100/sc;
+  const exp=Math.pow(10,Math.floor(Math.log10(raw)));
+  const nice=[1,2,5,10].find(n=>n*exp>=raw*0.4)||10;
+  const scaleM=nice*exp,scalePx=scaleM*sc;
+  const x=cv.width-20-scalePx,y=cv.height-16;
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+scalePx,y);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x,y+3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+scalePx,y-3);ctx.lineTo(x+scalePx,y+3);ctx.stroke();
+  ctx.font='8px IBM Plex Mono';ctx.fillStyle=col;ctx.textAlign='center';
+  ctx.fillText(scaleM+'m',x+scalePx/2,y-8);
+}
+function drawGrid(ctx,cv){
+  const cs=getComputedStyle(document.body);
+  const axCol=cs.getPropertyValue('--cv-axis').trim();
+  const gridCol=cs.getPropertyValue('--cv-grid').trim();
+  ctx.font='8px IBM Plex Mono';ctx.fillStyle=axCol;
+  const raw=100/sc;
+  const exp=Math.pow(10,Math.floor(Math.log10(raw)));
+  const step=[1,2,5,10].find(n=>n*exp>=raw*0.6)||10;
+  ctx.strokeStyle=gridCol;ctx.lineWidth=0.5;ctx.setLineDash([]);
+  ctx.textAlign='right';
+  for(let n=Math.ceil(S.nMin/step)*step;n<=S.nMax;n+=step){
+    const[,y]=surveyToCanvas(n,S.eMin);
+    if(y<12||y>cv.height-12) continue;
+    ctx.beginPath();ctx.moveTo(52,y);ctx.lineTo(cv.width,y);ctx.stroke();
+    ctx.fillText(n.toFixed(0),50,y+3);
+  }
+  ctx.textAlign='center';
+  for(let e=Math.ceil(S.eMin/step)*step;e<=S.eMax;e+=step){
+    const[x]=surveyToCanvas(S.nMin,e);
+    if(x<54||x>cv.width-8) continue;
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,cv.height-20);ctx.stroke();
+    ctx.fillText(e.toFixed(0),x,cv.height-4);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// CANVAS EVENTS
+// ═══════════════════════════════════════════════════
+function initCanvas(){
+  const cv=document.getElementById('map-canvas');
+  const resize=()=>{
+    cv.width=cv.offsetWidth*window.devicePixelRatio;
+    cv.height=cv.offsetHeight*window.devicePixelRatio;
+    if(S.grid){fitCanvas();renderCanvas();}
+    else{
+      const cs=getComputedStyle(document.body);
+      const ctx=cv.getContext('2d');
+      ctx.fillStyle=cs.getPropertyValue('--cv-bg').trim();ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.font='13px IBM Plex Mono';ctx.fillStyle=cs.getPropertyValue('--cv-axis').trim();ctx.textAlign='center';
+      ctx.fillText('Upload survey CSV and click Generate',cv.width/2,cv.height/2);
+    }
+  };
+  new ResizeObserver(resize).observe(cv);resize();
+
+  cv.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const f=e.deltaY<0?1.15:0.87;
+    const r=cv.getBoundingClientRect();
+    const mx=(e.clientX-r.left)*window.devicePixelRatio,my=(e.clientY-r.top)*window.devicePixelRatio;
+    tx=mx+(tx-mx)*f;ty=my+(ty-my)*f;sc*=f;renderCanvas();
+  },{passive:false});
+
+  cv.addEventListener('mousedown',e=>{isDrag=true;dragX=e.offsetX;dragY=e.offsetY;cv.style.cursor='grabbing';});
+  cv.addEventListener('mousemove',e=>{
+    if(isDrag){
+      const dx=(e.offsetX-dragX)*window.devicePixelRatio,dy=(e.offsetY-dragY)*window.devicePixelRatio;
+      tx+=dx;ty+=dy;dragX=e.offsetX;dragY=e.offsetY;renderCanvas();
+    }
+    if(S.grid){
+      const box=document.getElementById('coord-box');
+      box.style.display='block';
+      const pos=canvasToSurvey(e.offsetX*window.devicePixelRatio,e.offsetY*window.devicePixelRatio);
+      const ri=Math.round((S.nStart-pos.n)/S.gridSize);
+      const ci=Math.round((pos.e-S.eStart)/S.gridSize);
+      if(ri>=0&&ri<S.nRows&&ci>=0&&ci<S.nCols){
+        const cell=S.grid[ri][ci];
+        const erl=cell.h!==null?cell.h.toFixed(3):'—';
+        const drl=cell.dh!==null?cell.dh.toFixed(3):'—';
+        let cfStr='—';
+        if(cell.depth!==null){
+          const abs=Math.abs(cell.depth).toFixed(3);
+          cfStr=cell.depth>0.001?`▲ CUT ${abs}m`:cell.depth<-0.001?`▼ FILL ${abs}m`:'◼ AT DESIGN';
+        }
+        const inb=cell.inB?'IN BOUNDARY':'OUTSIDE';
+        box.innerHTML=`N: ${pos.n.toFixed(3)} &nbsp; E: ${pos.e.toFixed(3)}<br>EGL: ${erl}m &nbsp;&nbsp; DES: ${drl}m<br>${cfStr} &nbsp; [${inb}]`;
+      } else {
+        box.innerHTML=`N: ${pos.n.toFixed(3)} &nbsp; E: ${pos.e.toFixed(3)}<br>— outside grid —`;
+      }
+    }
+  });
+  cv.addEventListener('mouseup',()=>{isDrag=false;cv.style.cursor='crosshair';});
+  cv.addEventListener('mouseleave',()=>{isDrag=false;cv.style.cursor='crosshair';document.getElementById('coord-box').style.display='none';});
+}
+
+// ═══════════════════════════════════════════════════
+// VOLUME CALCULATIONS
+// ═══════════════════════════════════════════════════
+function calculateVolumes(){
+  S.volumes=null;S.sections=null;
+  if(!S.grid) return;
+  // Check if design data exists
+  const hasDesignData=S.grid.some(row=>row.some(c=>c.dh!==null));
+  if(!hasDesignData) return;
+
+  const gs=S.gridSize,gs2=gs*gs;
+  let cutVol=0,fillVol=0,cutArea=0,fillArea=0,totalArea=0;
+
+  for(let r=0;r<S.nRows-1;r++){
+    for(let c=0;c<S.nCols-1;c++){
+      const nodes=[S.grid[r][c],S.grid[r][c+1],S.grid[r+1][c+1],S.grid[r+1][c]];
+      if(nodes.some(n=>!n.inB||n.h===null||n.dh===null)) continue;
+      const depths=nodes.map(n=>n.h-n.dh);
+      const avgD=depths.reduce((a,b)=>a+b,0)/4;
+      totalArea+=gs2;
+      if(avgD>0){cutVol+=avgD*gs2;cutArea+=gs2;}
+      else{fillVol+=Math.abs(avgD)*gs2;fillArea+=gs2;}
+    }
+  }
+
+  // E–W cross sections per grid row
+  const sections=[];
+  for(let r=0;r<S.nRows;r++){
+    let cutA=0,fillA=0,width=0,count=0;
+    for(let c=0;c<S.nCols-1;c++){
+      const cell=S.grid[r][c],next=S.grid[r][c+1];
+      if(!cell.inB||!next.inB||cell.h===null||cell.dh===null||next.h===null||next.dh===null) continue;
+      const d1=cell.h-cell.dh,d2=next.h-next.dh;
+      const w=gs;width+=w;count++;
+      if(d1>=0&&d2>=0) cutA+=0.5*(d1+d2)*w;
+      else if(d1<=0&&d2<=0) fillA+=0.5*(Math.abs(d1)+Math.abs(d2))*w;
+      else{
+        const t=Math.abs(d1)/(Math.abs(d1)+Math.abs(d2));
+        const xz=w*t;
+        if(d1>0){cutA+=0.5*d1*xz;fillA+=0.5*Math.abs(d2)*(w-xz);}
+        else{fillA+=0.5*Math.abs(d1)*xz;cutA+=0.5*d2*(w-xz);}
+      }
+    }
+    if(count>0) sections.push({r,n:S.nStart-r*gs,cutA,fillA,width});
+  }
+
+  let aeaCut=0,aeaFill=0,prismCut=0,prismFill=0,prismCorr=0;
+  for(let i=0;i<sections.length-1;i++){
+    const s1=sections[i],s2=sections[i+1],L=gs;
+    aeaCut+=(s1.cutA+s2.cutA)/2*L;
+    aeaFill+=(s1.fillA+s2.fillA)/2*L;
+    const cmA=(s1.cutA+s2.cutA)/2,cmF=(s1.fillA+s2.fillA)/2;
+    // Prismoidal: V=L/6*(A1+4Am+A2) — approximate Am as avg of endpoints
+    const Am_cut=(s1.cutA+s2.cutA)/2,Am_fill=(s1.fillA+s2.fillA)/2;
+    const pc_cut=L/12*Math.abs(s1.cutA-s2.cutA);
+    const pc_fill=L/12*Math.abs(s1.fillA-s2.fillA);
+    prismCut+=cmA*L-pc_cut;
+    prismFill+=cmF*L-pc_fill;
+    prismCorr+=pc_cut+pc_fill;
+  }
+
+  S.volumes={
+    grid:{cut:cutVol,fill:fillVol,net:cutVol-fillVol,area:totalArea,cutArea,fillArea},
+    aea:{cut:aeaCut,fill:aeaFill,net:aeaCut-aeaFill},
+    prism:{cut:prismCut,fill:prismFill,net:prismCut-prismFill,correction:prismCorr},
+    sections:sections.length,mode:S.flMode
+  };
+  S.sections=sections;
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER GRID TABLE
+// ═══════════════════════════════════════════════════
+function renderGridTable(){
+  const wrap=document.getElementById('grid-table-inner');
+  if(!S.grid){wrap.innerHTML='';return;}
+  const hasD=S.grid[0]&&S.grid[0][0]&&S.grid[0][0].dh!==null;
+  const inB=[];
+  for(let r=0;r<S.nRows;r++) for(let c=0;c<S.nCols;c++){
+    const cell=S.grid[r][c];if(cell.inB&&cell.h!==null) inB.push({r,c,cell});
+  }
+  const MAX=6000,display=inB.slice(0,MAX);
+  document.getElementById('grid-note').textContent=
+    `${inB.length} in-boundary nodes${inB.length>MAX?' (showing first '+MAX+')':''}`;
+
+  let html=`<table><thead><tr>
+    <th>Grid(R,C)</th><th>Northing (m)</th><th>Easting (m)</th>
+    <th class="th-exist">Exist RL (m)</th>`;
+  if(hasD) html+=`<th class="th-design">Design RL (m)</th><th class="th-cf">Depth (m)</th><th class="th-cf">Status</th>`;
+  html+=`</tr></thead><tbody>`;
+
+  for(const{r,c,cell}of display){
+    let cls='',status='',dep='';
+    if(hasD&&cell.dh!==null&&cell.depth!==null){
+      dep=cell.depth.toFixed(3);
+      if(cell.depth>0.001){cls='tc';status=`CUT ${cell.depth.toFixed(3)}`;}
+      else if(cell.depth<-0.001){cls='tf';status=`FILL ${Math.abs(cell.depth).toFixed(3)}`;}
+      else{status='AT DESIGN';}
+    }
+    html+=`<tr class="${cls}">
+      <td class="to">(${r},${c})</td>
+      <td>${cell.n.toFixed(4)}</td>
+      <td>${cell.e.toFixed(4)}</td>
+      <td style="color:var(--accent)">${cell.h.toFixed(4)}</td>`;
+    if(hasD) html+=`<td style="color:var(--purple)">${cell.dh!==null?cell.dh.toFixed(4):'—'}</td>
+      <td>${dep}</td><td>${status}</td>`;
+    html+=`</tr>`;
+  }
+  html+=`</tbody></table>`;
+  wrap.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER EARTHWORK
+// ═══════════════════════════════════════════════════
+function renderEarthwork(){
+  const div=document.getElementById('ew-inner');
+  if(!S.volumes){
+    const msg=S.flMode==='design'&&S.designPts.length<3
+      ?'Upload a Design Surface CSV and click Generate'
+      :S.flMode==='single'&&!S.formationRL
+      ?'Enter Formation RL in the sidebar and click Generate'
+      :'Generate to compute volumes';
+    div.innerHTML=`<div class="empty"><div class="empty-icon">🏗</div>
+      <div class="empty-title">No Calculations</div><div class="empty-sub">${msg}</div></div>`;
+    return;
+  }
+  const V=S.volumes,G=V.grid,A=V.aea,P=V.prism,f=v=>v.toFixed(2);
+  const modeLabel=V.mode==='design'?'Design Surface (IDW Interpolated)':'Flat Formation Level';
+  div.innerHTML=`
+    <div style="font-size:9px;color:var(--dim);letter-spacing:2px;margin-bottom:10px;padding:6px 0;border-bottom:1px solid var(--border);">
+      FORMATION MODE: <span style="color:${V.mode==='design'?'var(--purple)':'var(--accent)'}">${modeLabel}</span>
+      &nbsp;|&nbsp; Grid: ${S.gridSize}m × ${S.gridSize}m &nbsp;|&nbsp; Sections: ${V.sections}
+    </div>
+    <div class="cards">
+      <div class="card cut"><div class="card-label">Cut Volume (Grid)</div>
+        <div class="card-val">${f(G.cut)}<span class="card-unit">m³</span></div>
+        <div class="card-sub">Area: ${f(G.cutArea)} m²</div></div>
+      <div class="card fill"><div class="card-label">Fill Volume (Grid)</div>
+        <div class="card-val">${f(G.fill)}<span class="card-unit">m³</span></div>
+        <div class="card-sub">Area: ${f(G.fillArea)} m²</div></div>
+      <div class="card net"><div class="card-label">Net Volume (Cut−Fill)</div>
+        <div class="card-val">${f(G.net)}<span class="card-unit">m³</span></div>
+        <div class="card-sub">${G.net>0?'Surplus Cut':'Deficit Fill'}</div></div>
+      <div class="card total"><div class="card-label">Total Boundary Area</div>
+        <div class="card-val">${f(G.area)}<span class="card-unit">m²</span></div>
+        <div class="card-sub">${f(G.area/10000)} ha</div></div>
+    </div>
+    <div class="methods-grid">
+      <div class="method-card">
+        <div class="method-title">📐 Grid / Four-Point Method</div>
+        <div class="method-row"><span class="mr-label">Cut Volume</span><span class="mr-val mr-cut">${f(G.cut)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Fill Volume</span><span class="mr-val mr-fill">${f(G.fill)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Net (Cut−Fill)</span><span class="mr-val mr-net">${f(G.net)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Avg Cut Depth</span><span class="mr-val">${G.cutArea>0?f(G.cut/G.cutArea):'0.00'} m</span></div>
+        <div class="method-row"><span class="mr-label">Avg Fill Depth</span><span class="mr-val">${G.fillArea>0?f(G.fill/G.fillArea):'0.00'} m</span></div>
+        <div class="method-row"><span class="mr-label">Formula</span><span class="mr-val" style="font-size:8px">V = Σ(avg_depth × cell_area)</span></div>
+      </div>
+      <div class="method-card">
+        <div class="method-title">📏 Average End Area</div>
+        <div class="method-row"><span class="mr-label">No. E–W Sections</span><span class="mr-val">${S.sections.length}</span></div>
+        <div class="method-row"><span class="mr-label">Section Spacing</span><span class="mr-val">${S.gridSize} m</span></div>
+        <div class="method-row"><span class="mr-label">Cut Volume</span><span class="mr-val mr-cut">${f(A.cut)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Fill Volume</span><span class="mr-val mr-fill">${f(A.fill)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Net (Cut−Fill)</span><span class="mr-val mr-net">${f(A.net)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Formula</span><span class="mr-val" style="font-size:8px">V = (A₁+A₂)/2 × L</span></div>
+      </div>
+      <div class="method-card">
+        <div class="method-title">📦 Prismoidal Method</div>
+        <div class="method-row"><span class="mr-label">Cut Volume</span><span class="mr-val mr-cut">${f(P.cut)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Fill Volume</span><span class="mr-val mr-fill">${f(P.fill)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Net (Cut−Fill)</span><span class="mr-val mr-net">${f(P.net)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Prismoidal Correction</span><span class="mr-val">${f(P.correction)} m³</span></div>
+        <div class="method-row"><span class="mr-label">Diff vs AEA (Cut)</span><span class="mr-val">${f(Math.abs(A.cut-P.cut))} m³</span></div>
+        <div class="method-row"><span class="mr-label">Formula</span><span class="mr-val" style="font-size:8px">V = L/6·(A₁+4Aₘ+A₂)</span></div>
+      </div>
+    </div>
+    <div style="font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:7px;">
+      E–W Section Detail Table
+    </div>
+    <div class="section-table-wrap">
+      <table><thead><tr><th>#</th><th>N Coord (m)</th><th>Cut Area (m²)</th><th>Fill Area (m²)</th><th>Width (m)</th><th>Net (m²)</th></tr></thead>
+      <tbody>${S.sections.map((s,i)=>`<tr>
+        <td>${i+1}</td>
+        <td>${s.n.toFixed(3)}</td>
+        <td class="mr-cut">${s.cutA.toFixed(4)}</td>
+        <td class="mr-fill">${s.fillA.toFixed(4)}</td>
+        <td>${s.width.toFixed(1)}</td>
+        <td class="${(s.cutA-s.fillA)>0?'mr-cut':'mr-fill'}">${(s.cutA-s.fillA).toFixed(4)}</td>
+      </tr>`).join('')}
+      </tbody></table>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════
+// GENERATE MAIN
+// ═══════════════════════════════════════════════════
+function onGenerate(){
+  if(S.surveyPts.length<3){setStatus('Need ≥ 3 survey points','err');return;}
+  S.gridSize=parseFloat(document.getElementById('inp-grid').value)||5;
+  S.ci=parseFloat(document.getElementById('inp-ci').value)||1;
+  S.dci=parseFloat(document.getElementById('inp-dci').value)||S.ci;
+  S.idwPow=parseFloat(document.getElementById('inp-idw').value)||2;
+
+  if(S.flMode==='single'){
+    const flVal=document.getElementById('inp-fl').value.trim();
+    S.formationRL=flVal!==''?parseFloat(flVal):null;
+  } else {
+    S.formationRL=null;
+    if(S.designPts.length<3){setStatus('Upload design surface CSV first','err');return;}
+  }
+
+  setStatus('Generating grid…','warn');
+  setTimeout(()=>{
+    generateGrid();
+    S.existContours=buildContours((r,c)=>S.grid[r][c].h,S.ci);
+    const needDesignContours=S.flMode==='design'||S.grid.some(row=>row.some(c=>c.dh!==null));
+    S.designContours=needDesignContours?buildContours((r,c)=>S.grid[r][c].dh,S.dci):[];
+    calculateVolumes();
+    fitCanvas();renderCanvas();
+    renderGridTable();renderEarthwork();
+    document.getElementById('btn-fit').disabled=false;
+    setStatus(`Grid ${S.nRows}×${S.nCols} · ${S.existContours.length} exist contours · ${S.designContours.length} design contours`,'ok');
+  },30);
+}
+
+// ═══════════════════════════════════════════════════
+// EXPORTS
+// ═══════════════════════════════════════════════════
+function dl(content,name){
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(content);
+  a.download=name;a.click();
+}
+function exportGridCSV(){
+  if(!S.grid){alert('Generate grid first.');return;}
+  let csv='Row,Col,Northing,Easting,ExistRL_m,DesignRL_m,Depth_m,InBoundary,Status\n';
+  for(let r=0;r<S.nRows;r++) for(let c=0;c<S.nCols;c++){
+    const cell=S.grid[r][c];
+    const dep=cell.depth!==null?cell.depth.toFixed(4):'';
+    const status=!cell.inB?'Outside':cell.depth===null?'NoDesign':cell.depth>0.001?'Cut':cell.depth<-0.001?'Fill':'AtDesign';
+    csv+=`${r},${c},${cell.n.toFixed(4)},${cell.e.toFixed(4)},${cell.h!==null?cell.h.toFixed(4):''},${cell.dh!==null?cell.dh.toFixed(4):''},${dep},${cell.inB?1:0},${status}\n`;
+  }
+  dl(csv,'terracalc_grid.csv');
+}
+function exportDesignGridCSV(){
+  if(!S.grid){alert('Generate grid first.');return;}
+  let csv='Row,Col,Northing,Easting,DesignRL_m\n';
+  for(let r=0;r<S.nRows;r++) for(let c=0;c<S.nCols;c++){
+    const cell=S.grid[r][c];
+    if(!cell.inB||cell.dh===null) continue;
+    csv+=`${r},${c},${cell.n.toFixed(4)},${cell.e.toFixed(4)},${cell.dh.toFixed(4)}\n`;
+  }
+  dl(csv,'terracalc_design_grid.csv');
+}
+function exportSummaryCSV(){
+  if(!S.volumes){alert('Set formation level/surface and Generate first.');return;}
+  const V=S.volumes;
+  let csv=`TerraCalc Pro v2 - Volume Summary\nMode,${S.flMode==='design'?'Design Surface (IDW)':'Flat Formation Level'}\nGrid Size,${S.gridSize} m\n\n`;
+  csv+='Method,Cut_m3,Fill_m3,Net_m3,Notes\n';
+  csv+=`Grid/Four-Point,${V.grid.cut.toFixed(4)},${V.grid.fill.toFixed(4)},${V.grid.net.toFixed(4)},Area ${V.grid.area.toFixed(2)} m2\n`;
+  csv+=`Average End Area,${V.aea.cut.toFixed(4)},${V.aea.fill.toFixed(4)},${V.aea.net.toFixed(4)},${V.sections} E-W sections\n`;
+  csv+=`Prismoidal,${V.prism.cut.toFixed(4)},${V.prism.fill.toFixed(4)},${V.prism.net.toFixed(4)},Correction ${V.prism.correction.toFixed(4)} m3\n`;
+  dl(csv,'terracalc_summary.csv');
+}
+function exportSectionsCSV(){
+  if(!S.sections){alert('Generate with formation data first.');return;}
+  let csv='Section,N_Coord_m,Cut_Area_m2,Fill_Area_m2,Net_Area_m2,Width_m\n';
+  S.sections.forEach((s,i)=>{csv+=`${i+1},${s.n.toFixed(4)},${s.cutA.toFixed(6)},${s.fillA.toFixed(6)},${(s.cutA-s.fillA).toFixed(6)},${s.width.toFixed(3)}\n`;});
+  dl(csv,'terracalc_sections.csv');
+}
+
+function exportGridExcel(){
+  if(!S.grid){alert('Generate grid first.');return;}
+  if(typeof XLSX==='undefined'){alert('Excel library not loaded. Check internet connection.');return;}
+
+  const hasD=S.grid[0]&&S.grid[0][0]&&S.grid[0][0].dh!==null;
+  const wb=XLSX.utils.book_new();
+
+  // ── SHEET 1: Grid Report ─────────────────────────
+  const hdrRow=['Point','Easting (m)','Northing (m)','EGL (m)'];
+  if(hasD) hdrRow.push('DES (m)','DIFF (m)','Status');
+
+  const rows=[hdrRow];
+  let cutCount=0,fillCount=0,atCount=0;
+
+  for(let r=0;r<S.nRows;r++){
+    for(let c=0;c<S.nCols;c++){
+      const cell=S.grid[r][c];
+      if(!cell.inB||cell.h===null) continue;
+      const ptName=`R${r}C${c}`;
+      const row=[
+        ptName,
+        parseFloat(cell.e.toFixed(4)),
+        parseFloat(cell.n.toFixed(4)),
+        parseFloat(cell.h.toFixed(4))
+      ];
+      if(hasD){
+        const dh=cell.dh!==null?parseFloat(cell.dh.toFixed(4)):'';
+        const diff=cell.depth!==null?parseFloat(cell.depth.toFixed(4)):'';
+        let status='';
+        if(cell.depth!==null){
+          if(cell.depth>0.001){status='CUT';cutCount++;}
+          else if(cell.depth<-0.001){status='FILL';fillCount++;}
+          else{status='AT DESIGN';atCount++;}
+        }
+        row.push(dh,diff,status);
+      }
+      rows.push(row);
+    }
+  }
+
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+
+  // Column widths
+  ws['!cols']=[
+    {wch:10},{wch:14},{wch:14},{wch:12},
+    ...(hasD?[{wch:12},{wch:12},{wch:12}]:[])
+  ];
+
+  // Freeze header row
+  ws['!freeze']={xSplit:0,ySplit:1};
+
+  // Style header row (bold, bg colour)
+  const headerStyle={
+    font:{bold:true,color:{rgb:'FFFFFF'},sz:11},
+    fill:{fgColor:{rgb:'1A3050'}},
+    alignment:{horizontal:'center',vertical:'center'},
+    border:{bottom:{style:'medium',color:{rgb:'00C9A7'}}}
+  };
+  const range=XLSX.utils.decode_range(ws['!ref']);
+  for(let C=range.s.c;C<=range.e.c;C++){
+    const addr=XLSX.utils.encode_cell({r:0,c:C});
+    if(!ws[addr]) continue;
+    ws[addr].s=headerStyle;
+  }
+
+  // Style data rows — Cut=red tint, Fill=green tint
+  for(let R=1;R<rows.length;R++){
+    const status=hasD?rows[R][6]:'';
+    for(let C=range.s.c;C<=range.e.c;C++){
+      const addr=XLSX.utils.encode_cell({r:R,c:C});
+      if(!ws[addr]) ws[addr]={t:'z'};
+      let fill={};
+      if(status==='CUT')       fill={fgColor:{rgb:'FFE8EA'}};
+      else if(status==='FILL') fill={fgColor:{rgb:'E6F9F1'}};
+      else                     fill={fgColor:{rgb:R%2===0?'F5F8FA':'FFFFFF'}};
+      ws[addr].s={
+        fill,
+        font:{sz:10},
+        alignment:{horizontal:'right'},
+        border:{
+          right:{style:'thin',color:{rgb:'C8D4DE'}},
+          bottom:{style:'thin',color:{rgb:'C8D4DE'}}
+        }
+      };
+    }
+    // Point column left-align
+    const ptAddr=XLSX.utils.encode_cell({r:R,c:0});
+    if(ws[ptAddr]) ws[ptAddr].s={...ws[ptAddr].s,alignment:{horizontal:'left'}};
+    // Status column center
+    if(hasD){
+      const stAddr=XLSX.utils.encode_cell({r:R,c:6});
+      if(ws[stAddr]){
+        const stColor=status==='CUT'?'CC2233':status==='FILL'?'1A7A50':'607A8E';
+        ws[stAddr].s={...ws[stAddr].s,font:{sz:10,bold:true,color:{rgb:stColor}},alignment:{horizontal:'center'}};
+      }
+    }
+  }
+
+  XLSX.utils.book_append_sheet(wb,ws,'Grid Report');
+
+  // ── SHEET 2: Summary ─────────────────────────────
+  const now=new Date();
+  const dateStr=now.toLocaleDateString()+' '+now.toLocaleTimeString();
+  const sumRows=[
+    ['TerraCalc Pro v2 — Grid Report Summary'],
+    ['Generated',dateStr],
+    ['Grid Size (m)',S.gridSize],
+    ['Contour Interval (m)',S.ci],
+    ['Formation Mode',S.flMode==='design'?'Design Surface (IDW)':'Flat Formation Level'],
+    hasD?['Formation / Design RL',S.flMode==='single'?S.formationRL:'(from Design Surface CSV)']:null,
+    [''],
+    ['In-Boundary Nodes',rows.length-1],
+    hasD?['CUT nodes',cutCount]:null,
+    hasD?['FILL nodes',fillCount]:null,
+    hasD?['AT DESIGN nodes',atCount]:null,
+    [''],
+    ['Existing RL Min (m)',parseFloat(S.hMin.toFixed(4))],
+    ['Existing RL Max (m)',parseFloat(S.hMax.toFixed(4))],
+    ['Existing RL Range (m)',parseFloat((S.hMax-S.hMin).toFixed(4))],
+  ].filter(Boolean);
+
+  if(S.volumes){
+    const V=S.volumes;
+    sumRows.push(
+      [''],
+      ['— VOLUMES ——————————','',''],
+      ['Method','Cut (m³)','Fill (m³)','Net (m³)'],
+      ['Grid/Four-Point',parseFloat(V.grid.cut.toFixed(3)),parseFloat(V.grid.fill.toFixed(3)),parseFloat(V.grid.net.toFixed(3))],
+      ['Average End Area',parseFloat(V.aea.cut.toFixed(3)),parseFloat(V.aea.fill.toFixed(3)),parseFloat(V.aea.net.toFixed(3))],
+      ['Prismoidal',parseFloat(V.prism.cut.toFixed(3)),parseFloat(V.prism.fill.toFixed(3)),parseFloat(V.prism.net.toFixed(3))],
+      ['Total Area (m²)',parseFloat(V.grid.area.toFixed(3)),'',''],
+      ['Cut Area (m²)',parseFloat(V.grid.cutArea.toFixed(3)),'',''],
+      ['Fill Area (m²)',parseFloat(V.grid.fillArea.toFixed(3)),'',''],
+    );
+  }
+
+  const ws2=XLSX.utils.aoa_to_sheet(sumRows);
+  ws2['!cols']=[{wch:28},{wch:20},{wch:16},{wch:16}];
+  // Bold title
+  if(ws2['A1']) ws2['A1'].s={font:{bold:true,sz:14,color:{rgb:'1A3050'}},fill:{fgColor:{rgb:'E8F4FF'}}};
+  XLSX.utils.book_append_sheet(wb,ws2,'Summary');
+
+  // ── SHEET 3: Sections (if available) ─────────────
+  if(S.sections&&S.sections.length>0){
+    const secRows=[['Section No.','N Coord (m)','Cut Area (m²)','Fill Area (m²)','Net Area (m²)','Width (m)']];
+    S.sections.forEach((s,i)=>secRows.push([
+      i+1,
+      parseFloat(s.n.toFixed(4)),
+      parseFloat(s.cutA.toFixed(6)),
+      parseFloat(s.fillA.toFixed(6)),
+      parseFloat((s.cutA-s.fillA).toFixed(6)),
+      parseFloat(s.width.toFixed(3))
+    ]));
+    const ws3=XLSX.utils.aoa_to_sheet(secRows);
+    ws3['!cols']=[{wch:12},{wch:14},{wch:16},{wch:16},{wch:16},{wch:12}];
+    XLSX.utils.book_append_sheet(wb,ws3,'Cross Sections');
+  }
+
+  XLSX.writeFile(wb,'TerraCalc_Grid_Report.xlsx');
+}
+
+// ═══════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════
+function switchTab(name){
+  const names=['map','grid','ew','exp'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',names[i]===name));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById({map:'map-panel',grid:'grid-panel',ew:'ew-panel',exp:'exp-panel'}[name]).classList.add('active');
+  if(name==='map'&&S.grid) setTimeout(()=>{fitCanvas();renderCanvas();},50);
+}
+function toggleLayer(name){
+  S.layers[name]=!S.layers[name];
+  const tog=document.getElementById('tog-'+name);
+  tog.classList.toggle('on',S.layers[name]);
+  const desDes=['dcontours','dlabels','dpoints'].includes(name);
+  if(desDes) tog.classList.toggle('des',S.layers[name]);
+  renderCanvas();
+}
+function setColorMode(mode){
+  S.colorMode=mode;
+  ['elev','design','cf'].forEach(m=>{
+    const b=document.getElementById('cb-'+m);
+    b.classList.remove('active','des');
+    if(m===mode){b.classList.add('active');if(m==='design') b.classList.add('des');}
+  });
+  renderCanvas();
+}
+function setStatus(msg,type='ok'){
+  document.getElementById('statusbar').innerHTML=`<span class="s-${type}">${msg}</span>`;
+}
+
+function toggleTheme(){
+  const isLight=document.body.classList.toggle('light-theme');
+  document.getElementById('theme-icon').textContent=isLight?'🌙':'☀️';
+  document.getElementById('theme-label').textContent=isLight?'DARK':'LIGHT';
+  if(S.grid) renderCanvas();
+  else{
+    // redraw empty state with new theme bg
+    const cv=document.getElementById('map-canvas');
+    const ctx=cv.getContext('2d');
+    const cs=getComputedStyle(document.body);
+    ctx.fillStyle=cs.getPropertyValue('--cv-bg').trim();
+    ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.font='13px IBM Plex Mono';
+    ctx.fillStyle=cs.getPropertyValue('--cv-axis').trim();
+    ctx.textAlign='center';
+    ctx.fillText('Upload survey CSV and click Generate',cv.width/2,cv.height/2);
+  }
+}
+
+// DRAG AND DROP
+['uz-survey','uz-bnd','uz-dbnd','uz-design'].forEach((id,i)=>{
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drag');});
+  el.addEventListener('dragleave',()=>el.classList.remove('drag'));
+  el.addEventListener('drop',e=>{
+    e.preventDefault();el.classList.remove('drag');
+    const file=e.dataTransfer.files[0];if(!file) return;
+    const type=['survey','boundary','dboundary','design'][i];
+    const reader=new FileReader();
+    reader.onload=ev=>loadData(ev.target.result,file.name,type);
+    reader.readAsText(file);
+  });
+});
+
+// INIT
+initCanvas();
+</script>
+</body>
+</html>

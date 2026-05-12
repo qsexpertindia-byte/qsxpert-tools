@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RCC Underground Water Tank Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ================================================================
+   LIGHT THEME TOKENS
+================================================================ */
+:root {
+  --bg:        #f4f6f9;
+  --surface:   #ffffff;
+  --surface2:  #f0f3f7;
+  --border:    #dde2ea;
+  --border2:   #c8d0db;
+
+  /* Header accent strip */
+  --hdr-bg:    #1e3a5f;
+  --hdr-tag:   #7eb8f7;
+  --hdr-text:  #ffffff;
+  --hdr-sub:   #a8c4e0;
+
+  /* Brand colours – teal/blue on light */
+  --accent:    #0d7f6a;   /* teal – quantities, values     */
+  --accent2:   #1a56a8;   /* blue – UOM, categories        */
+  --warn:      #b45309;   /* amber – rates                 */
+  --success:   #166534;   /* green – costs                 */
+  --purple:    #6d28d9;   /* violet – litre metrics        */
+  --danger:    #be123c;
+
+  --text:      #1e2d3d;
+  --text2:     #374151;
+  --muted:     #64748b;
+  --muted2:    #94a3b8;
+
+  /* Section label accents */
+  --sl-color:  #1a56a8;
+  --sl-border: #3b82f6;
+
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Barlow', sans-serif;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 8px rgba(0,0,0,0.04);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ================================================================
+   HEADER
+================================================================ */
+header {
+  background: var(--hdr-bg);
+  background-image: linear-gradient(135deg, #1e3a5f 0%, #0f2340 100%);
+  border-bottom: 3px solid #2563eb;
+  padding: 28px 40px 26px;
+  position: relative;
+  overflow: hidden;
+}
+header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.025'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.header-inner { position: relative; z-index: 1; }
+.header-tag {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--hdr-tag);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex; align-items: center; gap: 6px;
+}
+.header-tag::before {
+  content: '';
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+}
+header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--hdr-text);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+header p {
+  color: var(--hdr-sub);
+  font-size: 13.5px;
+  margin-top: 5px;
+}
+.header-actions {
+  position: absolute;
+  top: 28px; right: 40px;
+  display: flex; gap: 10px;
+  z-index: 2;
+}
+.btn-print-header {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.25);
+  color: #fff;
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 7px;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+.btn-print-header:hover {
+  background: rgba(255,255,255,0.2);
+  border-color: rgba(255,255,255,0.45);
+}
+
+/* ================================================================
+   LAYOUT
+================================================================ */
+.container { max-width: 1320px; margin: 0 auto; padding: 30px 24px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@media (max-width: 960px)  { .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px)  { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  header { padding: 20px; } .header-actions { position: static; margin-top: 14px; } header h1 { font-size: 20px; } }
+
+/* ================================================================
+   CARDS
+================================================================ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title svg { opacity: 0.7; }
+
+/* ================================================================
+   FORM FIELDS
+================================================================ */
+.field { display: flex; flex-direction: column; gap: 4px; }
+label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+input[type=number] {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+  width: 100%;
+  -moz-appearance: textfield;
+}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+input:focus {
+  border-color: #3b82f6;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+}
+.unit-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted2);
+  margin-top: 1px;
+}
+
+/* ================================================================
+   SECTION LABELS
+================================================================ */
+.section-label {
+  font-size: 11px;
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sl-color);
+  margin: 16px 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--sl-border);
+}
+
+/* ================================================================
+   REBAR GROUPS
+================================================================ */
+.rebar-group {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 13px 15px;
+  margin-bottom: 10px;
+}
+.rebar-group h4 {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--warn);
+  font-family: var(--mono);
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+.rebar-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 1fr;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.rebar-row label { text-transform: none; font-size: 12.5px; color: var(--text2); letter-spacing: 0; font-weight: 500; }
+.rebar-row input { padding: 7px 10px; font-size: 13px; }
+.rebar-small-label { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+/* ================================================================
+   BUTTONS
+================================================================ */
+.btn-calc {
+  background: linear-gradient(135deg, #0d7f6a 0%, #0a6657 100%);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 15px;
+  padding: 13px 34px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 3px 12px rgba(13,127,106,0.3);
+  letter-spacing: 0.01em;
+}
+.btn-calc:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(13,127,106,0.38); }
+.btn-calc:active { transform: translateY(0); }
+.btn-reset {
+  background: #fff;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 14px;
+  padding: 13px 22px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-left: 10px;
+}
+.btn-reset:hover { border-color: var(--muted); color: var(--text); }
+.btn-print {
+  background: #fff;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--sans);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-print:hover { border-color: var(--accent2); color: var(--accent2); background: #eff6ff; }
+
+/* ================================================================
+   RESULTS
+================================================================ */
+#results { display: none; margin-top: 8px; }
+.results-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.results-title { font-size: 18px; font-weight: 700; color: var(--text); }
+.results-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+/* ================================================================
+   MAIN QUANTITY TABLE
+================================================================ */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 20px; box-shadow: var(--shadow); }
+table { width: 100%; border-collapse: collapse; }
+thead tr { background: #eef2f8; }
+thead th {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 2px solid var(--border2);
+  white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s; background: #fff; }
+tbody tr:nth-child(even) { background: #fafbfc; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #eff8f6 !important; }
+tbody td { padding: 11px 15px; vertical-align: top; }
+.td-sno { font-family: var(--mono); font-size: 11.5px; color: var(--muted2); width: 44px; }
+.td-name { font-weight: 600; font-size: 13.5px; color: var(--text); }
+.td-uom { font-family: var(--mono); font-size: 12px; color: var(--accent2); font-weight: 600; }
+.td-qty { font-family: var(--mono); font-weight: 700; font-size: 13.5px; color: var(--accent); white-space: nowrap; }
+.td-rate { font-family: var(--mono); font-weight: 600; font-size: 13px; color: var(--warn); white-space: nowrap; }
+.td-cost { font-family: var(--mono); font-weight: 700; font-size: 13px; color: var(--success); white-space: nowrap; }
+.td-notes { font-size: 12px; color: var(--muted); line-height: 1.55; max-width: 300px; }
+.category-row td { background: #e8f0fb !important; border-bottom: 1px solid #b8cef0; border-top: 1px solid #b8cef0; }
+.category-row .td-name {
+  color: var(--accent2);
+  font-size: 11px;
+  font-family: var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+/* ================================================================
+   STEEL SUMMARY TABLE
+================================================================ */
+.steel-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.st { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+.st thead tr { background: #eef2f8; }
+.st th {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  padding: 12px 14px;
+  text-align: right;
+  border-bottom: 2px solid var(--border2);
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+  background: #eef2f8;
+}
+.st th:first-child { text-align: left; }
+.st th:last-child { border-right: none; }
+/* Column accent colours */
+.st th.col-raft  { color: #0d7f6a; background: #edfaf6; }
+.st th.col-wall  { color: #1a56a8; background: #eff5ff; }
+.st th.col-slab  { color: #6d28d9; background: #f5f0ff; }
+.st th.col-sub   { color: #0f4c81; background: #dbeafe; font-weight: 700; }
+.st th.col-chair { color: #b45309; background: #fffbeb; }
+.st th.col-grand { color: #064e3b; background: #d1fae5; font-weight: 700; }
+
+.st td {
+  padding: 10px 14px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid rgba(200,208,219,0.5);
+  background: #fff;
+}
+.st td:first-child { text-align: left; font-weight: 600; color: var(--text); font-family: var(--sans); font-size: 13px; background: #fafbfc; }
+.st td:last-child  { border-right: none; }
+.st tbody tr:nth-child(even) td { background: #fafbfc; }
+.st tbody tr:nth-child(even) td:first-child { background: #f4f6f8; }
+.st tbody tr:hover td { background: #eff8f6 !important; }
+
+/* totals row */
+.st .tot-row td {
+  background: #e6f7f3 !important;
+  font-weight: 700;
+  color: #064e3b;
+  border-top: 2px solid #0d7f6a;
+  font-family: var(--mono);
+}
+.st .tot-row td:first-child { color: #064e3b; font-family: var(--sans); font-weight: 700; }
+/* pct row */
+.st .pct-row td { font-size: 11px; color: var(--muted); background: #f8fafc !important; font-style: italic; }
+.st .pct-row td:first-child { color: var(--muted); font-family: var(--sans); }
+
+/* cell accent classes */
+.td-sub   { color: #1a56a8 !important; font-weight: 700 !important; background: #eff6ff !important; }
+.td-grand { color: #064e3b !important; font-weight: 700 !important; background: #ecfdf5 !important; }
+.td-chair { color: #b45309 !important; font-weight: 600 !important; }
+.zero     { color: #c8d0db !important; }
+
+/* ================================================================
+   GEOMETRY TABLE
+================================================================ */
+.geo-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.geo-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.geo-table td:first-child { color: var(--muted); font-size: 12px; }
+.geo-table td:last-child { font-family: var(--mono); color: var(--accent); text-align: right; font-weight: 600; }
+
+/* ================================================================
+   COST CARDS
+================================================================ */
+.cost-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.cost-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.cost-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--accent);
+}
+.cost-card.c-total::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.cost-card.c-liter::before { background: var(--purple); }
+.cost-label { font-size: 10.5px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 5px; }
+.cost-value { font-family: var(--mono); font-size: 19px; font-weight: 700; color: var(--accent); }
+.cost-card.c-total .cost-value { font-size: 21px; color: var(--text); }
+.cost-card.c-liter .cost-value { color: var(--purple); font-size: 20px; }
+.cost-sub { font-size: 10.5px; color: var(--muted); margin-top: 3px; font-family: var(--mono); }
+
+/* ================================================================
+   PRINT STYLES
+================================================================ */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 14mm 12mm;
+  }
+
+  /* Hide screen-only controls */
+  .btn-calc, .btn-reset, .btn-print, .btn-print-header,
+  .header-actions, form { display: none !important; }
+
+  /* Reset backgrounds to white for print */
+  body, .container { background: #fff !important; color: #000 !important; padding: 0 !important; }
+
+  header {
+    background: #1e3a5f !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    padding: 14px 18px !important;
+    margin-bottom: 12px;
+  }
+  header h1 { font-size: 18px !important; }
+  header p, .header-tag { font-size: 11px !important; }
+
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+    margin-bottom: 12px !important;
+    padding: 14px !important;
+    break-inside: avoid;
+  }
+  .card-title { font-size: 10px !important; color: #1a56a8 !important; }
+
+  #results { display: block !important; }
+  .results-header { margin-bottom: 8px !important; }
+  .results-title { font-size: 15px !important; }
+
+  /* Tables */
+  .table-wrap, .steel-wrap { border: 1px solid #bbb !important; box-shadow: none !important; overflow: visible !important; }
+  table, .st { font-size: 10.5px !important; }
+  thead th, .st th { padding: 7px 8px !important; font-size: 9px !important; }
+  tbody td, .st td { padding: 6px 8px !important; }
+
+  /* Ensure table header backgrounds print */
+  thead tr, .st thead tr { background: #dbeafe !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .st th.col-raft  { background: #d1fae5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .st th.col-wall  { background: #dbeafe !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .st th.col-slab  { background: #ede9fe !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .st th.col-sub   { background: #bfdbfe !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .st th.col-chair { background: #fef3c7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .st th.col-grand { background: #a7f3d0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .st .tot-row td  { background: #d1fae5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .category-row td { background: #dbeafe !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* Cost grid: 4 per row in print */
+  .cost-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
+  .cost-card { padding: 10px !important; box-shadow: none !important; }
+  .cost-value { font-size: 15px !important; }
+  .cost-label { font-size: 9px !important; }
+
+  /* Geo grid */
+  .grid-3 { grid-template-columns: repeat(3, 1fr) !important; }
+
+  /* Page breaks */
+  .card { page-break-inside: avoid; }
+  .table-wrap { page-break-inside: auto; }
+
+  /* Print footer */
+  body::after {
+    content: 'RCC Underground Water Tank Calculator — Printed on ' attr(data-print-date);
+    display: block;
+    text-align: center;
+    font-size: 9px;
+    color: #999;
+    margin-top: 16px;
+    border-top: 1px solid #ddd;
+    padding-top: 6px;
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-tag">Civil Engineering Estimation Tool</div>
+    <h1>RCC Underground Water Tank Calculator</h1>
+    <p>Quantities · Steel summary (dia-wise &amp; element-wise) · Shuttering · Cost per litre</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-print-header" onclick="printReport()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Print / Save PDF
+    </button>
+  </div>
+</header>
+
+<div class="container">
+<form id="calcForm" onsubmit="return false;">
+
+  <!-- Tank Dimensions -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+      Tank Inner Dimensions
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>Inner Length</label><input type="number" id="iL" value="4" step="0.01" min="0.1"/><span class="unit-label">meters</span></div>
+      <div class="field"><label>Inner Width</label><input type="number" id="iW" value="3" step="0.01" min="0.1"/><span class="unit-label">meters</span></div>
+      <div class="field"><label>Inner Depth</label><input type="number" id="iD" value="2.5" step="0.01" min="0.1"/><span class="unit-label">meters</span></div>
+    </div>
+  </div>
+
+  <!-- Structural -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Structural Dimensions
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>Wall Thickness</label><input type="number" id="wT" value="0.23" step="0.01" min="0.05"/><span class="unit-label">meters</span></div>
+      <div class="field"><label>Raft Thickness</label><input type="number" id="rT" value="0.23" step="0.01" min="0.05"/><span class="unit-label">meters</span></div>
+      <div class="field"><label>Slab Thickness</label><input type="number" id="sT" value="0.15" step="0.01" min="0.05"/><span class="unit-label">meters</span></div>
+    </div>
+  </div>
+
+  <!-- Offsets & Wastage -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      Offsets &amp; Wastage
+    </div>
+    <div class="grid-4">
+      <div class="field"><label>Raft offset (outer wall)</label><input type="number" id="offRaft" value="0.20" step="0.01"/><span class="unit-label">m</span></div>
+      <div class="field"><label>PCC offset (from raft)</label><input type="number" id="offPCC" value="0.10" step="0.01"/><span class="unit-label">m</span></div>
+      <div class="field"><label>Excavation offset (PCC)</label><input type="number" id="offExcav" value="1.00" step="0.01"/><span class="unit-label">m</span></div>
+      <div class="field"><label>PCC Thickness</label><input type="number" id="pccT" value="0.10" step="0.01"/><span class="unit-label">m</span></div>
+      <div class="field"><label>Concrete Wastage</label><input type="number" id="concrWaste" value="5" step="0.5" min="0" max="30"/><span class="unit-label">%</span></div>
+      <div class="field"><label>Steel Wastage</label><input type="number" id="steelWaste" value="3" step="0.5" min="0" max="20"/><span class="unit-label">%</span></div>
+    </div>
+  </div>
+
+  <!-- Reinforcement -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><line x1="5" y1="6" x2="19" y2="6"/><line x1="5" y1="18" x2="19" y2="18"/></svg>
+      Reinforcement Parameters
+    </div>
+
+    <div class="section-label">Raft — Bottom Mat</div>
+    <div class="rebar-group">
+      <div class="rebar-row"><label>Shorter Direction</label>
+        <div class="field"><label class="rebar-small-label">Dia (mm)</label><input type="number" id="rBotShortD" value="10" min="6"/></div>
+        <div class="field"><label class="rebar-small-label">Spacing (mm)</label><input type="number" id="rBotShortS" value="150" min="50"/></div>
+      </div>
+      <div class="rebar-row"><label>Longer Direction</label>
+        <div class="field"><label class="rebar-small-label">Dia (mm)</label><input type="number" id="rBotLongD" value="10" min="6"/></div>
+        <div class="field"><label class="rebar-small-label">Spacing (mm)</label><input type="number" id="rBotLongS" value="175" min="50"/></div>
+      </div>
+    </div>
+
+    <div class="section-label">Raft — Top Mat</div>
+    <div class="rebar-group">
+      <div class="rebar-row"><label>Shorter Direction</label>
+        <div class="field"><label class="rebar-small-label">Dia (mm)</label><input type="number" id="rTopShortD" value="10" min="6"/></div>
+        <div class="field"><label class="rebar-small-label">Spacing (mm)</label><input type="number" id="rTopShortS" value="150" min="50"/></div>
+      </div>
+      <div class="rebar-row"><label>Longer Direction</label>
+        <div class="field"><label class="rebar-small-label">Dia (mm)</label><input type="number" id="rTopLongD" value="10" min="6"/></div>
+        <div class="field"><label class="rebar-small-label">Spacing (mm)</label><input type="number" id="rTopLongS" value="175" min="50"/></div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:6px">
+      <div class="field"><label>L-Bend Length</label><input type="number" id="rLBend" value="100" min="0"/><span class="unit-label">mm</span></div>
+      <div class="field"><label>Raft Cover</label><input type="number" id="rCover" value="50" min="25"/><span class="unit-label">mm</span></div>
+    </div>
+
+    <div class="section-label">Wall — Vertical Bars (Both Faces)</div>
+    <div class="rebar-group">
+      <div class="rebar-row"><label>Vertical Bars</label>
+        <div class="field"><label class="rebar-small-label">Dia (mm)</label><input type="number" id="wVertD" value="12" min="6"/></div>
+        <div class="field"><label class="rebar-small-label">Spacing (mm)</label><input type="number" id="wVertS" value="250" min="50"/></div>
+      </div>
+    </div>
+
+    <div class="section-label">Wall — Horizontal Bars (Both Faces)</div>
+    <div class="rebar-group">
+      <div class="rebar-row"><label>Horizontal Bars</label>
+        <div class="field"><label class="rebar-small-label">Dia (mm)</label><input type="number" id="wHorzD" value="10" min="6"/></div>
+        <div class="field"><label class="rebar-small-label">Spacing (mm)</label><input type="number" id="wHorzS" value="250" min="50"/></div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:6px">
+      <div class="field"><label>Wall Cover</label><input type="number" id="wCover" value="25" min="15"/><span class="unit-label">mm</span></div>
+    </div>
+
+    <div class="section-label">Slab Reinforcement (Top + Bottom Mats)</div>
+    <div class="rebar-group">
+      <div class="rebar-row"><label>Shorter Direction</label>
+        <div class="field"><label class="rebar-small-label">Dia (mm)</label><input type="number" id="slShortD" value="10" min="6"/></div>
+        <div class="field"><label class="rebar-small-label">Spacing (mm)</label><input type="number" id="slShortS" value="100" min="50"/></div>
+      </div>
+      <div class="rebar-row"><label>Longer Direction</label>
+        <div class="field"><label class="rebar-small-label">Dia (mm)</label><input type="number" id="slLongD" value="10" min="6"/></div>
+        <div class="field"><label class="rebar-small-label">Spacing (mm)</label><input type="number" id="slLongS" value="150" min="50"/></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Slab Cover</label><input type="number" id="slCover" value="20" min="15"/><span class="unit-label">mm</span></div>
+    </div>
+
+    <div class="section-label">Chair Bars</div>
+    <div class="grid-2">
+      <div class="field"><label>Chair Weight</label><input type="number" id="chairWt" value="1.5" step="0.1" min="0"/><span class="unit-label">kg / m² of raft</span></div>
+    </div>
+  </div>
+
+  <!-- Cost Rates -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      Cost Rates
+    </div>
+    <div class="grid-4">
+      <div class="field"><label>Excavation</label><input type="number" id="rateExcav" value="250" min="0"/><span class="unit-label">₹ / m³</span></div>
+      <div class="field"><label>PCC (M10)</label><input type="number" id="ratePCC" value="5500" min="0"/><span class="unit-label">₹ / m³</span></div>
+      <div class="field"><label>RCC (M20)</label><input type="number" id="rateRCC" value="8000" min="0"/><span class="unit-label">₹ / m³</span></div>
+      <div class="field"><label>Steel</label><input type="number" id="rateSteel" value="75" min="0"/><span class="unit-label">₹ / kg</span></div>
+      <div class="field"><label>Shuttering</label><input type="number" id="rateShutter" value="400" min="0"/><span class="unit-label">₹ / m²</span></div>
+    </div>
+  </div>
+
+  <div style="margin-bottom:28px; display:flex; align-items:center; gap:10px; flex-wrap:wrap">
+    <button type="button" class="btn-calc" onclick="calculate()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Calculate Quantities &amp; Cost
+    </button>
+    <button type="button" class="btn-reset" onclick="resetCalc()">Reset</button>
+  </div>
+</form>
+
+<!-- ===============================================================
+     RESULTS
+=============================================================== -->
+<div id="results">
+
+  <!-- Computed Geometry -->
+  <div class="card">
+    <div class="card-title">Computed Geometry</div>
+    <div class="grid-3" id="geoContent"></div>
+  </div>
+
+  <!-- Main Quantity Table -->
+  <div class="results-header">
+    <div>
+      <div class="results-title">Material Quantity &amp; Cost Summary</div>
+      <div class="results-sub">All concrete quantities include wastage · Steel includes wastage</div>
+    </div>
+    <button class="btn-print" onclick="printReport()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Print / Save PDF
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:44px">S.No</th>
+          <th>Material / Activity</th>
+          <th>UOM</th>
+          <th>Quantity</th>
+          <th>Rate (₹)</th>
+          <th>Cost (₹)</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Steel Summary -->
+  <div class="card">
+    <div class="card-title">Steel Summary — Dia-wise &amp; Element-wise</div>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
+      Structural steel includes <strong id="swLabel" style="color:var(--warn)">—</strong>% wastage.
+      Chair bars are user-defined and listed separately.
+    </p>
+    <div class="steel-wrap">
+      <table class="st" id="steelTable"></table>
+    </div>
+  </div>
+
+  <!-- Cost Summary -->
+  <div class="card">
+    <div class="card-title">Cost Summary</div>
+    <div class="cost-grid" id="costGrid"></div>
+  </div>
+
+</div><!-- /results -->
+</div><!-- /container -->
+
+<script>
+// ============================================================
+//  HELPERS
+// ============================================================
+const g   = id => parseFloat(document.getElementById(id).value) || 0;
+const r3  = v  => Math.round(v * 1000) / 1000;
+const r2  = v  => Math.round(v * 100)  / 100;
+const fmt = (v, d = 2) => Number(v).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+/** Steel weight (kg): d²/162 × L   d=mm, L=m */
+const steelKg = (d, L) => (d * d / 162) * L;
+
+/** No. of bars = floor(span_m × 1000 / spacing_mm) + 1 */
+const numBars = (spanM, spcMm) => Math.floor((spanM * 1000) / spcMm) + 1;
+
+// ============================================================
+//  PRINT
+// ============================================================
+function printReport() {
+  // Stamp today's date on body for the CSS ::after footer
+  document.body.setAttribute('data-print-date', new Date().toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' }));
+  window.print();
+}
+
+// ============================================================
+//  CALCULATE
+// ============================================================
+function calculate() {
+
+  // Read inputs
+  const iL = g('iL'), iW = g('iW'), iD = g('iD');
+  const wT = g('wT'), rT = g('rT'), sT = g('sT');
+  const offRaft = g('offRaft'), offPCC = g('offPCC'), offExcav = g('offExcav'), pccT = g('pccT');
+  const cWaste = g('concrWaste'), sWaste = g('steelWaste');
+  const cwf = 1 + cWaste / 100;
+  const swf = 1 + sWaste / 100;
+
+  const rBotShortD = g('rBotShortD'), rBotShortS = g('rBotShortS');
+  const rBotLongD  = g('rBotLongD'),  rBotLongS  = g('rBotLongS');
+  const rTopShortD = g('rTopShortD'), rTopShortS = g('rTopShortS');
+  const rTopLongD  = g('rTopLongD'),  rTopLongS  = g('rTopLongS');
+  const rLBendM = g('rLBend') / 1000, rCoverM = g('rCover') / 1000;
+  const wVertD = g('wVertD'), wVertS = g('wVertS');
+  const wHorzD = g('wHorzD'), wHorzS = g('wHorzS');
+  const slShortD = g('slShortD'), slShortS = g('slShortS');
+  const slLongD  = g('slLongD'),  slLongS  = g('slLongS');
+  const slCoverM = g('slCover') / 1000;
+  const chairWtPerSqm = g('chairWt');
+  const rateExcav = g('rateExcav'), ratePCC = g('ratePCC'), rateRCC = g('rateRCC');
+  const rateSteel = g('rateSteel'), rateShutter = g('rateShutter');
+
+  // Geometry
+  const oL = iL + 2 * wT,  oW = iW + 2 * wT;
+  const raftL = oL + 2 * offRaft, raftW = oW + 2 * offRaft;
+  const pccL  = raftL + 2 * offPCC, pccW = raftW + 2 * offPCC;
+  const excL  = pccL + 2 * offExcav, excW = pccW + 2 * offExcav;
+  const excD  = iD + rT + pccT;
+  const wallH = iD;
+
+  // Concrete volumes
+  const volExcav    = excL * excW * excD;
+  const volPCC_net  = pccL * pccW * pccT;          const volPCC  = volPCC_net * cwf;
+  const volRaft_net = raftL * raftW * rT;           const volRaft = volRaft_net * cwf;
+  const volWall_net = (oL * oW - iL * iW) * wallH; const volWall = volWall_net * cwf;
+  const volSlab_net = oL * oW * sT;                const volSlab = volSlab_net * cwf;
+
+  // Steel – accumulate net kg per dia per element
+  const steelData = {};
+  function addSteel(dia, el, netKg) {
+    if (!steelData[dia]) steelData[dia] = {};
+    steelData[dia][el] = (steelData[dia][el] || 0) + netKg;
+  }
+
+  // Raft
+  const raftShortM = Math.min(raftL, raftW), raftLongM = Math.max(raftL, raftW);
+  const barLenRShort = raftShortM - 2 * rCoverM + 2 * rLBendM;
+  const barLenRLong  = raftLongM  - 2 * rCoverM + 2 * rLBendM;
+  addSteel(rBotShortD, 'Raft', steelKg(rBotShortD, barLenRShort) * numBars(raftLongM,  rBotShortS));
+  addSteel(rBotLongD,  'Raft', steelKg(rBotLongD,  barLenRLong)  * numBars(raftShortM, rBotLongS));
+  addSteel(rTopShortD, 'Raft', steelKg(rTopShortD, barLenRShort) * numBars(raftLongM,  rTopShortS));
+  addSteel(rTopLongD,  'Raft', steelKg(rTopLongD,  barLenRLong)  * numBars(raftShortM, rTopLongS));
+
+  // Wall
+  const wallPerimOuter = 2 * (oL + oW);
+  addSteel(wVertD, 'Wall', steelKg(wVertD, wallH + rT) * numBars(wallPerimOuter, wVertS) * 2);
+  addSteel(wHorzD, 'Wall', steelKg(wHorzD, wallPerimOuter) * numBars(wallH, wHorzS) * 2);
+
+  // Slab
+  const slabShortM = Math.min(oL, oW), slabLongM = Math.max(oL, oW);
+  addSteel(slShortD, 'Slab', steelKg(slShortD, slabShortM - 2*slCoverM) * numBars(slabLongM, slShortS) * 2);
+  addSteel(slLongD,  'Slab', steelKg(slLongD,  slabLongM  - 2*slCoverM) * numBars(slabShortM, slLongS)  * 2);
+
+  // Totals
+  const raftArea = raftL * raftW;
+  const wtChair  = raftArea * chairWtPerSqm;
+  let netRaft = 0, netWall = 0, netSlab = 0;
+  Object.values(steelData).forEach(e => { netRaft += e['Raft']||0; netWall += e['Wall']||0; netSlab += e['Slab']||0; });
+  const wtRaft = netRaft * swf, wtWall = netWall * swf, wtSlab = netSlab * swf;
+  const totalSteel  = wtRaft + wtWall + wtSlab + wtChair;
+  const bindingWire = totalSteel * 0.01;
+
+  const coverBlocksRaft  = Math.ceil(raftArea);
+  const coverBlocksWall  = Math.ceil(2 * wallPerimOuter * wallH);
+  const coverBlocksTotal = coverBlocksRaft + coverBlocksWall;
+
+  const raftPerim    = 2 * (raftL + raftW);
+  const shutRaftSide = raftPerim * rT;
+  const shutWall     = wallPerimOuter * wallH * 2;
+  const shutSlab     = oL * oW;
+  const shutTotal    = shutRaftSide + shutWall + shutSlab;
+
+  const costExcav   = volExcav * rateExcav;
+  const costPCC     = volPCC   * ratePCC;
+  const costRCC     = (volRaft + volWall + volSlab) * rateRCC;
+  const costSteel   = totalSteel * rateSteel;
+  const costShutter = shutTotal  * rateShutter;
+  const costTotal   = costExcav + costPCC + costRCC + costSteel + costShutter;
+
+  const tankCapacityL = iL * iW * iD * 1000;
+  const costPerLitre  = tankCapacityL > 0 ? costTotal / tankCapacityL : 0;
+
+  // ---- Geometry panel ----
+  document.getElementById('geoContent').innerHTML = [
+    { t:'Outer Wall',        r:[['Length',`${r3(oL)} m`],['Width',`${r3(oW)} m`]] },
+    { t:'Raft',              r:[['Length',`${r3(raftL)} m`],['Width',`${r3(raftW)} m`]] },
+    { t:'PCC Bed',           r:[['Length',`${r3(pccL)} m`],['Width',`${r3(pccW)} m`],['Thickness',`${pccT} m`]] },
+    { t:'Excavation',        r:[['Length',`${r3(excL)} m`],['Width',`${r3(excW)} m`],['Depth',`${r3(excD)} m`]] },
+    { t:'Wall Clear Height', r:[['Height',`${r3(wallH)} m`]] },
+    { t:'Tank Capacity',     r:[['Volume',`${r3(iL*iW*iD)} m³`],['Litres',`${fmt(tankCapacityL,0)} L`]] },
+  ].map(s => `
+    <div>
+      <div style="font-family:var(--mono);font-size:10.5px;color:var(--accent2);margin-bottom:6px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding-bottom:5px;border-bottom:1px solid var(--border)">${s.t}</div>
+      <table class="geo-table">${s.r.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>
+    </div>`).join('');
+
+  // ---- Main table ----
+  const rows = [
+    { cat:true, name:'Civil Works' },
+    { sno:1,  name:'Excavation',          uom:'m³', qty:r3(volExcav), rate:rateExcav, cost:costExcav,
+      notes:`${r3(excL)} × ${r3(excW)} × ${r3(excD)} m\nOffset ${offExcav} m from PCC edge` },
+    { sno:2,  name:'PCC Bed (M10)',        uom:'m³', qty:r3(volPCC), rate:ratePCC, cost:costPCC,
+      notes:`${r3(pccL)} × ${r3(pccW)} × ${pccT} m\nNet ${r3(volPCC_net)} m³ + ${cWaste}% wastage` },
+    { sno:3,  name:'RCC Raft (M20)',       uom:'m³', qty:r3(volRaft), rate:rateRCC, cost:volRaft*rateRCC,
+      notes:`${r3(raftL)} × ${r3(raftW)} × ${rT} m\nNet ${r3(volRaft_net)} m³` },
+    { sno:4,  name:'RCC Walls (M20)',      uom:'m³', qty:r3(volWall), rate:rateRCC, cost:volWall*rateRCC,
+      notes:`(${r3(oL)} × ${r3(oW)} − ${iL} × ${iW}) × ${r3(wallH)} m\nNet ${r3(volWall_net)} m³` },
+    { sno:5,  name:'RCC Top Slab (M20)',   uom:'m³', qty:r3(volSlab), rate:rateRCC, cost:volSlab*rateRCC,
+      notes:`${r3(oL)} × ${r3(oW)} × ${sT} m\nNet ${r3(volSlab_net)} m³` },
+    { cat:true, name:'Reinforcement Steel' },
+    { sno:6,  name:'Raft Steel',  uom:'kg', qty:r3(wtRaft), rate:rateSteel, cost:wtRaft*rateSteel,
+      notes:`Bot: ${rBotShortD}@${rBotShortS} + ${rBotLongD}@${rBotLongS} mm\nTop: ${rTopShortD}@${rTopShortS} + ${rTopLongD}@${rTopLongS} mm\nCover ${g('rCover')} mm · L-bend ${g('rLBend')} mm` },
+    { sno:7,  name:'Wall Steel',  uom:'kg', qty:r3(wtWall), rate:rateSteel, cost:wtWall*rateSteel,
+      notes:`Vert ${wVertD}@${wVertS} mm, len=${r3(wallH+rT)} m (×2 faces)\nHorz ${wHorzD}@${wHorzS} mm (×2 faces, clear ht)` },
+    { sno:8,  name:'Slab Steel',  uom:'kg', qty:r3(wtSlab), rate:rateSteel, cost:wtSlab*rateSteel,
+      notes:`Short ${slShortD}@${slShortS} mm · Long ${slLongD}@${slLongS} mm\nTop + Bottom mats · Cover ${g('slCover')} mm` },
+    { sno:9,  name:'Chair Bars',  uom:'kg', qty:r3(wtChair), rate:rateSteel, cost:wtChair*rateSteel,
+      notes:`${chairWtPerSqm} kg/m² × ${r3(raftArea)} m² raft area` },
+    { cat:true, name:'Accessories' },
+    { sno:10, name:'Binding Wire', uom:'kg',  qty:r3(bindingWire), rate:0, cost:0,
+      notes:`1% of total steel\n${r3(totalSteel)} kg × 0.01 = ${r3(bindingWire)} kg` },
+    { sno:11, name:'Cover Blocks', uom:'Nos', qty:coverBlocksTotal, rate:0, cost:0,
+      notes:`Raft: ${coverBlocksRaft} (1/m²)\nWall: ${coverBlocksWall} (2 faces · 1/m²/face)` },
+    { cat:true, name:'Shuttering (Formwork)' },
+    { sno:12, name:'Raft Side Shuttering', uom:'m²', qty:r3(shutRaftSide), rate:rateShutter, cost:shutRaftSide*rateShutter,
+      notes:`Perim ${r3(raftPerim)} m × raft thk ${rT} m` },
+    { sno:13, name:'Wall Shuttering',      uom:'m²', qty:r3(shutWall), rate:rateShutter, cost:shutWall*rateShutter,
+      notes:`Outer perim ${r3(wallPerimOuter)} m × wall ht ${r3(wallH)} m × 2 faces` },
+    { sno:14, name:'Slab Soffit',          uom:'m²', qty:r3(shutSlab), rate:rateShutter, cost:shutSlab*rateShutter,
+      notes:`${r3(oL)} × ${r3(oW)} m (outer plan)` },
+  ];
+
+  document.getElementById('resultBody').innerHTML = rows.map(row => {
+    if (row.cat) return `<tr class="category-row"><td class="td-sno"></td><td class="td-name" colspan="6">${row.name}</td></tr>`;
+    const rD = row.rate ? `₹${fmt(row.rate, 0)}` : '—';
+    const cD = row.cost ? `₹${fmt(row.cost, 0)}` : '—';
+    return `<tr>
+      <td class="td-sno">${row.sno}</td>
+      <td class="td-name">${row.name}</td>
+      <td class="td-uom">${row.uom}</td>
+      <td class="td-qty">${fmt(row.qty, 3)}</td>
+      <td class="td-rate">${rD}</td>
+      <td class="td-cost">${cD}</td>
+      <td class="td-notes"><pre style="white-space:pre-wrap;font-family:inherit">${row.notes}</pre></td>
+    </tr>`;
+  }).join('');
+
+  // ---- Steel Summary ----
+  document.getElementById('swLabel').textContent = sWaste;
+  const elements = ['Raft', 'Wall', 'Slab'];
+  const allDias  = [...new Set(Object.keys(steelData).map(Number))].sort((a,b) => a-b);
+
+  const mtx = {};
+  allDias.forEach(d => {
+    mtx[d] = {};
+    elements.forEach(el => { mtx[d][el] = ((steelData[d]&&steelData[d][el])||0) * swf; });
+  });
+  const rowSub = {};
+  allDias.forEach(d => { rowSub[d] = elements.reduce((s,el) => s + mtx[d][el], 0); });
+  const colTot = {};
+  elements.forEach(el => { colTot[el] = allDias.reduce((s,d) => s + mtx[d][el], 0); });
+  const structTotal = elements.reduce((s,el) => s + colTot[el], 0);
+  const grandTotal  = structTotal + wtChair;
+
+  let stHtml = `<thead><tr>
+    <th>Dia (mm)</th>
+    <th class="col-raft">Raft (kg)</th>
+    <th class="col-wall">Wall (kg)</th>
+    <th class="col-slab">Slab (kg)</th>
+    <th class="col-sub">Structural Sub-total (kg)</th>
+    <th class="col-chair">Chair Bars (kg)</th>
+    <th class="col-grand">Grand Total (kg)</th>
+  </tr></thead><tbody>`;
+
+  allDias.forEach(d => {
+    stHtml += `<tr>
+      <td><strong>${d} mm ⌀</strong></td>
+      ${elements.map(el => { const v=mtx[d][el]; return v>0.001?`<td>${fmt(v,2)}</td>`:`<td class="zero">—</td>`; }).join('')}
+      <td class="td-sub">${fmt(rowSub[d],2)}</td>
+      <td class="zero">—</td>
+      <td class="td-grand">${fmt(rowSub[d],2)}</td>
+    </tr>`;
+  });
+
+  stHtml += `<tr>
+    <td><strong>Chair Bars</strong></td>
+    ${elements.map(()=>`<td class="zero">—</td>`).join('')}
+    <td class="zero">—</td>
+    <td class="td-chair">${fmt(wtChair,2)}</td>
+    <td class="td-grand">${fmt(wtChair,2)}</td>
+  </tr>`;
+
+  stHtml += `<tr class="tot-row">
+    <td>TOTAL (kg)</td>
+    ${elements.map(el=>`<td>${fmt(colTot[el],2)}</td>`).join('')}
+    <td>${fmt(structTotal,2)}</td>
+    <td>${fmt(wtChair,2)}</td>
+    <td>${fmt(grandTotal,2)}</td>
+  </tr>`;
+
+  const gt = grandTotal || 1;
+  stHtml += `<tr class="pct-row">
+    <td>% of Grand Total</td>
+    ${elements.map(el=>`<td>${r2(colTot[el]/gt*100)}%</td>`).join('')}
+    <td>${r2(structTotal/gt*100)}%</td>
+    <td>${r2(wtChair/gt*100)}%</td>
+    <td>100%</td>
+  </tr></tbody>`;
+
+  document.getElementById('steelTable').innerHTML = stHtml;
+
+  // ---- Cost Cards ----
+  const cards = [
+    { label:'Excavation',           value:costExcav,    sub:`${fmt(volExcav,3)} m³` },
+    { label:'PCC (M10)',            value:costPCC,      sub:`${fmt(volPCC,3)} m³` },
+    { label:'RCC Works (M20)',      value:costRCC,      sub:`${fmt(r3(volRaft+volWall+volSlab),3)} m³` },
+    { label:'Reinforcement Steel',  value:costSteel,    sub:`${fmt(totalSteel,0)} kg` },
+    { label:'Shuttering',           value:costShutter,  sub:`${fmt(shutTotal,2)} m²` },
+    { label:'Total Project Cost',   value:costTotal,    sub:'', cls:'c-total' },
+    { label:'Tank Storage Capacity',special:`${fmt(tankCapacityL,0)} L`, sub:`${r3(iL*iW*iD)} m³ inner vol`, cls:'c-liter' },
+    { label:'Cost per Litre',       value:costPerLitre, sub:`₹${fmt(costTotal,0)} ÷ ${fmt(tankCapacityL,0)} L`, cls:'c-liter' },
+  ];
+
+  document.getElementById('costGrid').innerHTML = cards.map(c => {
+    const display = c.special != null ? c.special : `₹${fmt(c.value, c.cls==='c-liter'?2:0)}`;
+    return `<div class="cost-card ${c.cls||''}">
+      <div class="cost-label">${c.label}</div>
+      <div class="cost-value">${display}</div>
+      ${c.sub ? `<div class="cost-sub">${c.sub}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function resetCalc() {
+  document.getElementById('results').style.display = 'none';
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+</script>
+</body>
+</html>

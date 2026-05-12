@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QS Unit Converter</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #f0f2f5;
+      --surface:    #ffffff;
+      --surface2:   #f7f8fa;
+      --border:     #dde1e9;
+      --border-hl:  #b0bcd4;
+      --accent:     #c47f0a;
+      --accent2:    #a36508;
+      --adim:       rgba(196,127,10,0.10);
+      --text:       #1a2030;
+      --muted:      #5a6a88;
+      --dim:        #9aaabf;
+      --green:      #1a7f45;
+      --blue:       #1d5fa8;
+      --mono:       'IBM Plex Mono', monospace;
+      --sans:       'IBM Plex Sans', sans-serif;
+      --r:          6px;
+      --tr:         0.18s ease;
+    }
+
+    html, body {
+      min-height: 100vh; background: var(--bg);
+      color: var(--text); font-family: var(--sans);
+      font-size: 15px; line-height: 1.5;
+    }
+
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(196,127,10,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(196,127,10,0.06) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+
+    .page {
+      position: relative; z-index: 1; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 36px 16px 70px; gap: 26px;
+    }
+
+    /* HEADER */
+    .header { text-align: center; }
+    .eyebrow {
+      font-family: var(--mono); font-size: 10px;
+      letter-spacing: 0.22em; color: var(--accent);
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    h1 {
+      font-size: clamp(20px, 5vw, 30px); font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 5px; font-weight: 300; }
+
+    /* CARD */
+    .card {
+      width: 100%; max-width: 640px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 8px 32px rgba(0,0,0,0.08);
+    }
+
+    .card-head {
+      background: var(--surface2); border-bottom: 1px solid var(--border);
+      padding: 14px 22px; display: flex; align-items: center; gap: 10px;
+    }
+    .ch-icon {
+      width: 30px; height: 30px; background: var(--adim);
+      border: 1px solid rgba(196,127,10,0.3); border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; flex-shrink: 0;
+    }
+    .ch-title {
+      font-family: var(--mono); font-size: 12px;
+      letter-spacing: 0.08em; color: var(--text);
+      font-weight: 600; text-transform: uppercase;
+    }
+    .ch-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    /* CATEGORY STRIP */
+    .cat-strip {
+      background: var(--surface2); border-bottom: 1px solid var(--border);
+      padding: 12px 22px 14px;
+    }
+    .cat-strip > span {
+      display: block; font-family: var(--mono); font-size: 9px;
+      letter-spacing: 0.18em; color: var(--dim);
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    .cat-scroll {
+      display: flex; gap: 5px; overflow-x: auto;
+      scrollbar-width: none; padding-bottom: 2px;
+    }
+    .cat-scroll::-webkit-scrollbar { display: none; }
+    .cat-btn {
+      flex-shrink: 0; padding: 5px 13px;
+      background: transparent; border: 1px solid var(--border);
+      border-radius: 4px; color: var(--muted);
+      font-family: var(--mono); font-size: 11px;
+      cursor: pointer; transition: all var(--tr); white-space: nowrap;
+    }
+    .cat-btn:hover { border-color: var(--border-hl); color: var(--text); }
+    .cat-btn.active {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff; font-weight: 600;
+    }
+
+    /* CARD BODY */
+    .card-body {
+      padding: 22px 22px 20px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+
+    /* INPUT GROUP */
+    .ig { display: flex; flex-direction: column; gap: 5px; }
+    .ig label {
+      font-family: var(--mono); font-size: 9px;
+      letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase;
+    }
+    .ig input, .ig select {
+      width: 100%; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: var(--r);
+      color: var(--text); font-family: var(--mono); font-size: 15px;
+      padding: 10px 13px; outline: none;
+      transition: border-color var(--tr), box-shadow var(--tr);
+      -webkit-appearance: none; appearance: none;
+    }
+    .ig input::placeholder { color: var(--dim); }
+    .ig input:focus, .ig select:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px var(--adim);
+    }
+    .sw { position: relative; }
+    .sw::after {
+      content: '▾'; position: absolute; right: 13px; top: 50%;
+      transform: translateY(-50%); color: var(--muted);
+      pointer-events: none; font-size: 12px;
+    }
+    .sw select { padding-right: 34px; cursor: pointer; }
+    select option { background: #ffffff; color: var(--text); }
+    select optgroup { color: var(--accent); font-style: normal; }
+
+    /* UNIT ROW */
+    .unit-row {
+      display: grid; grid-template-columns: 1fr auto 1fr;
+      gap: 8px; align-items: end;
+    }
+    .swap-btn {
+      width: 38px; height: 40px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: var(--r);
+      color: var(--muted); font-size: 15px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--tr); flex-shrink: 0;
+    }
+    .swap-btn:hover {
+      border-color: var(--accent); color: var(--accent); transform: rotate(180deg);
+    }
+
+    /* MATERIAL BADGE */
+    .mat-badge {
+      display: none; align-items: center; gap: 8px;
+      background: rgba(196,127,10,0.07);
+      border: 1px solid rgba(196,127,10,0.22);
+      border-radius: 4px; padding: 5px 11px;
+      font-family: var(--mono); font-size: 12px; color: var(--accent);
+    }
+    .mat-badge span { color: var(--muted); font-size: 11px; }
+
+    /* RESULT PANEL */
+    .result-panel {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 16px 18px;
+      position: relative; min-height: 76px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .rp-lbl {
+      font-family: var(--mono); font-size: 9px;
+      letter-spacing: 0.16em; color: var(--muted);
+      text-transform: uppercase; margin-bottom: 6px;
+    }
+    .rp-val {
+      font-family: var(--mono); font-size: clamp(18px, 5vw, 26px);
+      font-weight: 600; color: var(--green); letter-spacing: -0.02em; word-break: break-all;
+    }
+    .rp-val.empty { color: var(--dim); font-size: 13px; font-weight: 400; }
+    .rp-formula { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .copy-btn {
+      position: absolute; top: 12px; right: 12px;
+      background: transparent; border: 1px solid var(--border);
+      border-radius: 4px; color: var(--muted);
+      font-family: var(--mono); font-size: 9px;
+      letter-spacing: 0.1em; padding: 4px 9px;
+      cursor: pointer; transition: all var(--tr); text-transform: uppercase;
+    }
+    .copy-btn:hover { border-color: var(--border-hl); color: var(--text); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); }
+
+    /* ACTION BUTTONS */
+    .actions { display: flex; gap: 8px; }
+    .btn {
+      flex: 1; padding: 11px; border-radius: var(--r);
+      font-family: var(--mono); font-size: 11px;
+      letter-spacing: 0.08em; font-weight: 600;
+      cursor: pointer; transition: all var(--tr);
+      text-transform: uppercase; border: none;
+    }
+    .btn-p { background: var(--accent); color: #fff; }
+    .btn-p:hover {
+      background: var(--accent2); transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(245,166,35,0.28);
+    }
+    .btn-p:active { transform: translateY(0); }
+    .btn-s {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+    }
+    .btn-s:hover { border-color: var(--border-hl); color: var(--text); }
+
+    /* ===== RATE CALCULATOR ===== */
+    .sec-lbl {
+      font-family: var(--mono); font-size: 9px;
+      letter-spacing: 0.16em; color: var(--accent);
+      text-transform: uppercase; padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .rate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rb {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 14px 16px;
+    }
+    .rb.hl  { border-color: rgba(196,127,10,0.35); background: rgba(196,127,10,0.05); }
+    .rb.hl2 { border-color: rgba(29,95,168,0.25);  background: rgba(29,95,168,0.04); }
+    .rb-lbl {
+      font-family: var(--mono); font-size: 9px;
+      letter-spacing: 0.14em; color: var(--muted);
+      text-transform: uppercase; margin-bottom: 5px;
+    }
+    .rb-val {
+      font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--text);
+    }
+    .rb.hl  .rb-val { color: var(--accent); }
+    .rb.hl2 .rb-val { color: var(--blue); }
+    .rb-val.empty { color: var(--dim); font-size: 12px; font-weight: 400; }
+    .rb-sub { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: var(--mono); }
+
+    /* Breakdown table */
+    .breakdown {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--r); overflow: hidden;
+      font-family: var(--mono); font-size: 12px;
+    }
+    .bk-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 14px; border-bottom: 1px solid var(--border);
+    }
+    .bk-row:last-child { border-bottom: none; }
+    .bk-row.tot { background: rgba(196,127,10,0.07); }
+    .bk-k { color: var(--muted); }
+    .bk-v { color: var(--text); font-weight: 500; }
+    .bk-row.tot .bk-k, .bk-row.tot .bk-v { color: var(--accent); font-weight: 600; }
+
+    /* FOOTER */
+    .footer-note {
+      font-size: 11px; color: var(--dim);
+      font-family: var(--mono); text-align: center;
+    }
+
+    /* ANIMATION */
+    @keyframes fi { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
+    .flash { animation: fi 0.18s ease forwards; }
+
+    /* RESPONSIVE */
+    @media (max-width: 480px) {
+      .card-body { padding: 18px 14px 16px; }
+      .cat-strip, .card-head { padding: 12px 14px; }
+      .rate-grid, .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="eyebrow">Quantity Surveying · Engineering · Construction</div>
+    <h1>QS Unit Converter</h1>
+    <p class="subtitle">Unit Converter + Material Rate Calculator</p>
+  </header>
+
+
+  <!-- ============================================================
+       CARD 1 — UNIT CONVERTER
+  ============================================================= -->
+  <div class="card">
+    <div class="card-head">
+      <div class="ch-icon">⇄</div>
+      <div>
+        <div class="ch-title">Unit Converter</div>
+        <div class="ch-sub">Length · Area · Volume · Density · Pressure · Weight · Temperature · Speed · Time · Angle</div>
+      </div>
+    </div>
+
+    <div class="cat-strip">
+      <span>Category</span>
+      <div class="cat-scroll" id="categoryStrip"></div>
+    </div>
+
+    <div class="card-body">
+
+      <div class="ig">
+        <label>Value to Convert</label>
+        <input type="number" id="inputValue" placeholder="Enter a number…" step="any" autocomplete="off" />
+      </div>
+
+      <!-- Material preset — visible for Density only -->
+      <div class="ig" id="materialGroup" style="display:none;">
+        <label>Material Preset — auto-fills density</label>
+        <div class="sw"><select id="materialSelect"></select></div>
+        <div class="mat-badge" id="materialBadge"></div>
+      </div>
+
+      <div class="unit-row">
+        <div class="ig">
+          <label>From</label>
+          <div class="sw"><select id="fromUnit"></select></div>
+        </div>
+        <button class="swap-btn" id="swapBtn" title="Swap units">⇄</button>
+        <div class="ig">
+          <label>To</label>
+          <div class="sw"><select id="toUnit"></select></div>
+        </div>
+      </div>
+
+      <div class="result-panel">
+        <div class="rp-lbl">Result</div>
+        <div class="rp-val empty" id="resultValue">Enter a value above</div>
+        <div class="rp-formula" id="resultFormula"></div>
+        <button class="copy-btn" id="copyBtn">Copy</button>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-p" id="convertBtn">Convert</button>
+        <button class="btn btn-s" id="clearBtn">Clear</button>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       CARD 2 — MATERIAL RATE CALCULATOR
+       Given: Volume + Material (density) + Price per tonne
+       Output: Weight (kg / t) · Rate per m³ (cum rate) · Total cost
+  ============================================================= -->
+  <div class="card">
+    <div class="card-head">
+      <div class="ch-icon">₹</div>
+      <div>
+        <div class="ch-title">Material Rate Calculator</div>
+        <div class="ch-sub">Volume → Weight → Cost · Know per-tonne price? Get per-m³ (cum) rate instantly</div>
+      </div>
+    </div>
+
+    <div class="card-body">
+
+      <!-- Material -->
+      <div class="ig">
+        <label>Material</label>
+        <div class="sw"><select id="rcMaterial"></select></div>
+      </div>
+
+      <!-- Density — auto-filled but editable -->
+      <div class="ig">
+        <label>Density (kg/m³) — auto-filled, override if needed</label>
+        <input type="number" id="rcDensity" placeholder="e.g. 2400" step="any" />
+      </div>
+
+      <div class="sec-lbl">Volume / Quantity</div>
+
+      <div class="two-col">
+        <div class="ig">
+          <label>Volume / Quantity</label>
+          <input type="number" id="rcVolume" placeholder="e.g. 10" step="any" />
+        </div>
+        <div class="ig">
+          <label>Unit</label>
+          <div class="sw">
+            <select id="rcVolUnit">
+              <option value="1"           selected>m³ — cubic meter (cum)</option>
+              <option value="0.001"              >Liter (L)</option>
+              <option value="0.028316846592"     >ft³ — cubic foot</option>
+              <option value="0.000016387064"     >in³ — cubic inch</option>
+              <option value="0.764554858"        >yd³ — cubic yard</option>
+              <option value="0.003785411784"     >US Gallon</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-lbl">Pricing</div>
+
+      <div class="two-col">
+        <div class="ig">
+          <label>Price per Tonne</label>
+          <input type="number" id="rcPricePerTonne" placeholder="e.g. 5000" step="any" />
+        </div>
+        <div class="ig">
+          <label>Currency Symbol</label>
+          <input type="text" id="rcCurrency" value="₹" maxlength="4"
+                 style="font-size:18px; text-align:center;" />
+        </div>
+      </div>
+
+      <!-- Result boxes -->
+      <div class="rate-grid">
+
+        <div class="rb">
+          <div class="rb-lbl">Total Weight</div>
+          <div class="rb-val empty" id="rcWeightKg">—</div>
+          <div class="rb-sub" id="rcWeightKgSub"></div>
+        </div>
+
+        <div class="rb">
+          <div class="rb-lbl">Weight in Tonnes</div>
+          <div class="rb-val empty" id="rcWeightT">—</div>
+          <div class="rb-sub" id="rcWeightTSub"></div>
+        </div>
+
+        <div class="rb hl">
+          <div class="rb-lbl">Rate per m³ (cum)</div>
+          <div class="rb-val empty" id="rcRatePerCum">—</div>
+          <div class="rb-sub" id="rcRatePerCumSub">enter price above</div>
+        </div>
+
+        <div class="rb hl2">
+          <div class="rb-lbl">Total Cost</div>
+          <div class="rb-val empty" id="rcTotalCost">—</div>
+          <div class="rb-sub" id="rcTotalCostSub"></div>
+        </div>
+
+      </div>
+
+      <!-- Calculation breakdown (shown once all inputs filled) -->
+      <div class="breakdown" id="rcBreakdown" style="display:none;">
+        <div class="bk-row">
+          <span class="bk-k">Volume</span>
+          <span class="bk-v" id="bkVolume">—</span>
+        </div>
+        <div class="bk-row">
+          <span class="bk-k">Density</span>
+          <span class="bk-v" id="bkDensity">—</span>
+        </div>
+        <div class="bk-row">
+          <span class="bk-k">Total Weight</span>
+          <span class="bk-v" id="bkWeight">—</span>
+        </div>
+        <div class="bk-row">
+          <span class="bk-k">Price per Tonne</span>
+          <span class="bk-v" id="bkPriceT">—</span>
+        </div>
+        <div class="bk-row">
+          <span class="bk-k">Price per kg</span>
+          <span class="bk-v" id="bkPriceKg">—</span>
+        </div>
+        <div class="bk-row">
+          <span class="bk-k">Rate per m³ (cum rate)</span>
+          <span class="bk-v" id="bkRateCum">—</span>
+        </div>
+        <div class="bk-row tot">
+          <span class="bk-k">Total Cost</span>
+          <span class="bk-v" id="bkTotal">—</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-p" id="rcCalcBtn">Calculate</button>
+        <button class="btn btn-s" id="rcClearBtn">Clear</button>
+      </div>
+
+    </div>
+  </div>
+
+  <p class="footer-note">Densities are standard engineering references · Results for estimation purposes</p>
+
+</div><!-- /page -->
+
+
+<script>
+/* ============================================================
+   DATA — CONVERSION FACTORS
+   Priority order: Length, Area, Volume, Density, Pressure first.
+   Each unit factor = how many BASE UNITS = 1 of this unit.
+   Convert: valueInBase = input × fromFactor → result = base / toFactor
+   ============================================================ */
+const CONVERSIONS = {
+  Length: {
+    base: 'Meter (m)',
+    units: {
+      'Millimeter (mm)': 0.001, 'Centimeter (cm)': 0.01,
+      'Meter (m)': 1, 'Kilometer (km)': 1000,
+      'Inch (in)': 0.0254, 'Foot (ft)': 0.3048,
+      'Yard (yd)': 0.9144, 'Mile (mi)': 1609.344,
+    }
+  },
+  Area: {
+    base: 'Square Meter (m²)',
+    units: {
+      'mm²': 0.000001, 'cm²': 0.0001, 'm²': 1, 'km²': 1e6,
+      'ft²': 0.09290304, 'yd²': 0.83612736,
+      'Acre': 4046.8564224, 'Hectare (ha)': 10000,
+    }
+  },
+  Volume: {
+    base: 'Cubic Meter m³ (cum)',
+    units: {
+      'mm³': 1e-9, 'cm³': 1e-6, 'm³ (cum)': 1,
+      'Liter (L)': 0.001, 'Milliliter (mL)': 0.000001,
+      'ft³': 0.028316846592, 'in³': 0.000016387064,
+      'yd³': 0.764554858, 'US Gallon': 0.003785411784, 'UK Gallon': 0.00454609,
+    }
+  },
+  Density: {
+    base: 'kg/m³',
+    units: {
+      'kg/m³': 1, 'g/cm³': 1000, 'g/L': 1, 'kg/L': 1000, 't/m³': 1000,
+      'lb/ft³': 16.01846337, 'lb/in³': 27679.9047,
+      'lb/yd³': 0.593276, 'lb/gal (US)': 119.8264, 'oz/in³': 1729.99404,
+    }
+  },
+  Pressure: {
+    base: 'Pascal (Pa)',
+    units: {
+      'Pascal (Pa)': 1, 'Kilopascal (kPa)': 1000, 'Megapascal (MPa)': 1e6,
+      'N/mm²': 1e6, 'kN/m²': 1000,
+      'Bar': 100000, 'PSI (lb/in²)': 6894.757293168, 'Atmosphere (atm)': 101325,
+    }
+  },
+  Weight: {
+    base: 'Kilogram (kg)',
+    units: {
+      'Milligram (mg)': 0.000001, 'Gram (g)': 0.001,
+      'Kilogram (kg)': 1, 'Tonne (t)': 1000,
+      'Pound (lb)': 0.45359237, 'Ounce (oz)': 0.028349523125,
+    }
+  },
+  Temperature: {
+    base: 'special',
+    units: { 'Celsius (°C)': 'C', 'Fahrenheit (°F)': 'F', 'Kelvin (K)': 'K' }
+  },
+  Speed: {
+    base: 'm/s',
+    units: {
+      'm/s': 1, 'km/h': 0.277778, 'mph': 0.44704,
+      'Knot (kn)': 0.514444, 'ft/s': 0.3048,
+    }
+  },
+  Time: {
+    base: 'Second (s)',
+    units: {
+      'Second (s)': 1, 'Minute (min)': 60, 'Hour (h)': 3600,
+      'Day (d)': 86400, 'Week (wk)': 604800,
+      'Month (30d)': 2592000, 'Year (365d)': 31536000,
+    }
+  },
+  Angle: {
+    base: 'Degree',
+    units: {
+      'Degree (°)': 1, 'Radian (rad)': 57.29577951308232,
+      'Grad (gon)': 0.9,
+    }
+  },
+};
+
+/* DATA — MATERIAL DENSITIES (kg/m³) */
+const MATERIAL_DENSITIES = {
+  'Concrete — Normal (2400)':          2400,
+  'Concrete — Reinforced (2500)':      2500,
+  'Concrete — Lightweight (1800)':     1800,
+  'Concrete — High Density (3200)':    3200,
+  'Cement — OPC Loose (1500)':         1500,
+  'Cement — OPC Compacted (1800)':     1800,
+  'Cement Mortar (2000)':              2000,
+  'Brick — Common Red (1900)':         1900,
+  'Brick — Engineering (2100)':        2100,
+  'Blockwork — Hollow (1000)':         1000,
+  'Blockwork — Solid (2000)':          2000,
+  'Stone — Granite (2700)':            2700,
+  'Stone — Limestone (2600)':          2600,
+  'Stone — Sandstone (2300)':          2300,
+  'Stone — Marble (2700)':             2700,
+  'Stone — Quartzite (2650)':          2650,
+  'Stone — Basalt (2900)':             2900,
+  'Steel — Structural / Rebar (7850)': 7850,
+  'Steel — Stainless (8000)':          8000,
+  'Cast Iron (7200)':                  7200,
+  'Wrought Iron (7750)':               7750,
+  'Aluminium (2700)':                  2700,
+  'Copper (8960)':                     8960,
+  'Brass (8500)':                      8500,
+  'Lead (11340)':                      11340,
+  'Zinc (7130)':                       7130,
+  'Timber — Teak (800)':               800,
+  'Timber — Oak (750)':                750,
+  'Timber — Pine / Softwood (550)':    550,
+  'Timber — Plywood (600)':            600,
+  'Timber — MDF (750)':                750,
+  'Timber — Bamboo (700)':             700,
+  'Timber — Hardwood avg (900)':       900,
+  'Soil — Sandy Dry (1650)':           1650,
+  'Soil — Sandy Wet (1950)':           1950,
+  'Soil — Clay Dry (1600)':            1600,
+  'Soil — Clay Wet (2000)':            2000,
+  'Soil — Loam (1300)':                1300,
+  'Gravel — Dry (1680)':               1680,
+  'Gravel — Wet (2000)':               2000,
+  'Sand — Dry (1600)':                 1600,
+  'Sand — Wet (1900)':                 1900,
+  'Crushed Stone / Aggregate (1600)':  1600,
+  'Quarry Dust / M-Sand (1750)':       1750,
+  'Murram / Laterite (2000)':          2000,
+  'Rock — Blasted (1600)':             1600,
+  'Asphalt / Bitumen Mix (2300)':      2300,
+  'Bitumen — Pure (1050)':             1050,
+  'Tar Macadam (2100)':                2100,
+  'WBM — Wet Bound Macadam (2100)':    2100,
+  'Water — Fresh (1000)':              1000,
+  'Water — Sea (1025)':                1025,
+  'Water — Ice (917)':                 917,
+  'Glass — Float / Plate (2500)':      2500,
+  'Ceramic Tile (2200)':               2200,
+  'Porcelain (2400)':                  2400,
+  'EPS Foam / Polystyrene (25)':       25,
+  'Rockwool / Glasswool (100)':        100,
+  'Vermiculite (100)':                 100,
+  'Perlite — Expanded (100)':          100,
+  'PVC (1380)':                        1380,
+  'HDPE Pipe (950)':                   950,
+  'Fibreglass / GRP (1800)':           1800,
+  'Gypsum Plaster (1120)':             1120,
+  'Gypsum Board / Drywall (850)':      850,
+  'Lime Plaster (1600)':               1600,
+  'Render / Stucco (1800)':            1800,
+  'Fly Ash (1100)':                    1100,
+  'GGBS / Slag (1200)':                1200,
+  'Silica Fume (2200)':                2200,
+  'Bentonite (800)':                   800,
+};
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function fmt(n) {
+  if (!isFinite(n)) return 'Error';
+  if (Math.abs(n) >= 1e12 || (Math.abs(n) < 0.000001 && n !== 0)) return n.toExponential(4);
+  return parseFloat(n.toPrecision(6)).toString();
+}
+function fmtMoney(n, sym) {
+  if (!isFinite(n)) return '—';
+  return sym + ' ' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function extractUnit(label) {
+  const m = label.match(/\(([^)]+)\)/);
+  return m ? m[1] : label;
+}
+function flash(el) {
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+
+/* Build grouped material <optgroup> into a <select> */
+function buildMaterialOpts(sel) {
+  sel.innerHTML = '<option value="">— Select a material —</option>';
+  const groups = {};
+  Object.keys(MATERIAL_DENSITIES).forEach(name => {
+    const m = name.match(/^([^—(]+)/);
+    const raw = m ? m[1].trim() : 'Other';
+    const parts = raw.split(/\s+/);
+    const g = parts.slice(0, parts[1] && parts[1].length > 2 ? 2 : 1).join(' ');
+    if (!groups[g]) groups[g] = [];
+    groups[g].push(name);
+  });
+  Object.entries(groups).forEach(([group, items]) => {
+    const og = document.createElement('optgroup');
+    og.label = '── ' + group;
+    items.forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name; opt.textContent = name;
+      og.appendChild(opt);
+    });
+    sel.appendChild(og);
+  });
+}
+
+function convertTemperature(v, from, to) {
+  let c = from === 'C' ? v : from === 'F' ? (v - 32) * 5/9 : v - 273.15;
+  return to === 'C' ? c : to === 'F' ? c * 9/5 + 32 : c + 273.15;
+}
+
+/* ============================================================
+   UNIT CONVERTER
+   ============================================================ */
+let activeCategory = 'Length';
+
+const catStrip     = document.getElementById('categoryStrip');
+const inputValue   = document.getElementById('inputValue');
+const fromUnit     = document.getElementById('fromUnit');
+const toUnit       = document.getElementById('toUnit');
+const resultValue  = document.getElementById('resultValue');
+const resultFormula= document.getElementById('resultFormula');
+const materialGroup= document.getElementById('materialGroup');
+const materialSel  = document.getElementById('materialSelect');
+const materialBadge= document.getElementById('materialBadge');
+
+/* Build category pill buttons */
+Object.keys(CONVERSIONS).forEach(cat => {
+  const btn = document.createElement('button');
+  btn.className = 'cat-btn' + (cat === activeCategory ? ' active' : '');
+  btn.textContent = cat;
+  btn.addEventListener('click', () => selectCat(cat));
+  catStrip.appendChild(btn);
+});
+
+function selectCat(cat) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.textContent === cat));
+
+  materialGroup.style.display = cat === 'Density' ? 'flex' : 'none';
+  if (cat === 'Density') { materialSel.value = ''; materialBadge.style.display = 'none'; }
+
+  const units = Object.keys(CONVERSIONS[cat].units);
+  [fromUnit, toUnit].forEach((sel, i) => {
+    sel.innerHTML = '';
+    units.forEach((u, j) => {
+      const o = document.createElement('option');
+      o.value = u; o.textContent = u; if (j === i) o.selected = true;
+      sel.appendChild(o);
+    });
+  });
+  clearConvResult(); doConvert();
+}
+
+function doConvert() {
+  const raw = inputValue.value.trim();
+  if (raw === '' || isNaN(parseFloat(raw))) { clearConvResult(); return; }
+  const val = parseFloat(raw);
+  const from = fromUnit.value, to = toUnit.value;
+  const cat = CONVERSIONS[activeCategory];
+  let result;
+  if (activeCategory === 'Temperature') {
+    result = convertTemperature(val, cat.units[from], cat.units[to]);
+  } else {
+    result = (val * cat.units[from]) / cat.units[to];
+  }
+  const f = fmt(result);
+  resultValue.textContent = `${f} ${extractUnit(to)}`;
+  resultValue.classList.remove('empty');
+  resultFormula.textContent = `${val} ${extractUnit(from)} = ${f} ${extractUnit(to)}`;
+  flash(resultValue);
+}
+
+function clearConvResult() {
+  resultValue.textContent = 'Enter a value above';
+  resultValue.classList.add('empty');
+  resultFormula.textContent = '';
+}
+
+/* Material preset for density converter */
+buildMaterialOpts(materialSel);
+materialSel.addEventListener('change', () => {
+  const name = materialSel.value;
+  if (!name) { materialBadge.style.display = 'none'; return; }
+  const d = MATERIAL_DENSITIES[name];
+  inputValue.value = d;
+  materialBadge.style.display = 'inline-flex';
+  materialBadge.innerHTML = `${d} <span>kg/m³</span>`;
+  fromUnit.value = 'kg/m³';
+  doConvert();
+});
+
+document.getElementById('swapBtn').addEventListener('click', () => {
+  const tmp = fromUnit.value; fromUnit.value = toUnit.value; toUnit.value = tmp; doConvert();
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  inputValue.value = ''; clearConvResult(); inputValue.focus();
+});
+document.getElementById('copyBtn').addEventListener('click', () => {
+  if (resultValue.classList.contains('empty')) return;
+  navigator.clipboard.writeText(resultValue.textContent).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+  });
+});
+document.getElementById('convertBtn').addEventListener('click', doConvert);
+inputValue.addEventListener('input', doConvert);
+fromUnit.addEventListener('change', doConvert);
+toUnit.addEventListener('change', doConvert);
+inputValue.addEventListener('keydown', e => { if (e.key === 'Enter') doConvert(); });
+
+selectCat('Length');
+
+
+/* ============================================================
+   RATE CALCULATOR
+   Formula:
+     volumeM3   = volume × volUnitFactor        (normalise to m³)
+     weightKg   = volumeM3 × density            (mass in kg)
+     weightT    = weightKg / 1000               (tonnes)
+     pricePerKg = pricePerTonne / 1000
+     ratePerCum = density × pricePerKg          (cost of 1 m³)
+     totalCost  = weightT × pricePerTonne
+   ============================================================ */
+const rcMaterial      = document.getElementById('rcMaterial');
+const rcDensity       = document.getElementById('rcDensity');
+const rcVolume        = document.getElementById('rcVolume');
+const rcVolUnit       = document.getElementById('rcVolUnit');
+const rcPricePerTonne = document.getElementById('rcPricePerTonne');
+const rcCurrency      = document.getElementById('rcCurrency');
+const rcBreakdown     = document.getElementById('rcBreakdown');
+
+const rcWeightKg      = document.getElementById('rcWeightKg');
+const rcWeightKgSub   = document.getElementById('rcWeightKgSub');
+const rcWeightT       = document.getElementById('rcWeightT');
+const rcWeightTSub    = document.getElementById('rcWeightTSub');
+const rcRatePerCum    = document.getElementById('rcRatePerCum');
+const rcRatePerCumSub = document.getElementById('rcRatePerCumSub');
+const rcTotalCost     = document.getElementById('rcTotalCost');
+const rcTotalCostSub  = document.getElementById('rcTotalCostSub');
+
+buildMaterialOpts(rcMaterial);
+
+rcMaterial.addEventListener('change', () => {
+  const name = rcMaterial.value;
+  if (name) rcDensity.value = MATERIAL_DENSITIES[name];
+  doRateCalc();
+});
+
+[rcDensity, rcVolume, rcVolUnit, rcPricePerTonne, rcCurrency].forEach(el => {
+  el.addEventListener('input', doRateCalc);
+  el.addEventListener('change', doRateCalc);
+});
+document.getElementById('rcCalcBtn').addEventListener('click', doRateCalc);
+
+function setRateEmpty() {
+  [rcWeightKg, rcWeightT, rcRatePerCum, rcTotalCost].forEach(el => {
+    el.textContent = '—'; el.classList.add('empty');
+  });
+  [rcWeightKgSub, rcWeightTSub, rcTotalCostSub].forEach(el => el.textContent = '');
+  rcRatePerCumSub.textContent = 'enter price above';
+  rcBreakdown.style.display = 'none';
+}
+
+function doRateCalc() {
+  const sym       = rcCurrency.value || '₹';
+  const density   = parseFloat(rcDensity.value);
+  const volume    = parseFloat(rcVolume.value);
+  const volFactor = parseFloat(rcVolUnit.value);
+  const pricePerT = parseFloat(rcPricePerTonne.value);
+
+  const hasVol  = isFinite(volume)  && volume > 0;
+  const hasDen  = isFinite(density) && density > 0;
+  const hasPric = isFinite(pricePerT) && pricePerT > 0;
+
+  if (!hasVol || !hasDen) { setRateEmpty(); return; }
+
+  /* Core calculations */
+  const volumeM3 = volume * volFactor;       // convert to m³
+  const weightKg = volumeM3 * density;        // mass
+  const weightT  = weightKg / 1000;           // tonnes
+
+  rcWeightKg.textContent = fmt(weightKg) + ' kg';
+  rcWeightKg.classList.remove('empty');
+  rcWeightKgSub.textContent = `for ${fmt(volumeM3)} m³`;
+
+  rcWeightT.textContent = fmt(weightT) + ' t';
+  rcWeightT.classList.remove('empty');
+  rcWeightTSub.textContent = `= ${fmt(weightKg)} kg`;
+
+  [rcWeightKg, rcWeightT].forEach(flash);
+
+  if (hasPric) {
+    const pricePerKg = pricePerT / 1000;
+    const ratePerCum = density * pricePerKg;  // cost per 1 m³
+    const totalCost  = weightT * pricePerT;
+
+    rcRatePerCum.textContent = fmtMoney(ratePerCum, sym);
+    rcRatePerCum.classList.remove('empty');
+    rcRatePerCumSub.textContent = 'per m³ (cum rate)';
+
+    rcTotalCost.textContent = fmtMoney(totalCost, sym);
+    rcTotalCost.classList.remove('empty');
+    rcTotalCostSub.textContent = `for ${fmt(volumeM3)} m³`;
+
+    [rcRatePerCum, rcTotalCost].forEach(flash);
+
+    /* Fill breakdown */
+    document.getElementById('bkVolume').textContent  = `${fmt(volume)} → ${fmt(volumeM3)} m³`;
+    document.getElementById('bkDensity').textContent = `${density} kg/m³`;
+    document.getElementById('bkWeight').textContent  = `${fmt(weightKg)} kg  /  ${fmt(weightT)} t`;
+    document.getElementById('bkPriceT').textContent  = fmtMoney(pricePerT, sym) + ' / tonne';
+    document.getElementById('bkPriceKg').textContent = fmtMoney(pricePerKg, sym) + ' / kg';
+    document.getElementById('bkRateCum').textContent = fmtMoney(ratePerCum, sym) + ' / m³';
+    document.getElementById('bkTotal').textContent   = fmtMoney(totalCost, sym);
+    rcBreakdown.style.display = 'block';
+
+  } else {
+    rcRatePerCum.textContent = '— enter price'; rcRatePerCum.classList.add('empty');
+    rcTotalCost.textContent  = '— enter price'; rcTotalCost.classList.add('empty');
+    rcBreakdown.style.display = 'none';
+  }
+}
+
+document.getElementById('rcClearBtn').addEventListener('click', () => {
+  rcMaterial.value = ''; rcDensity.value = '';
+  rcVolume.value = ''; rcVolUnit.value = '1';
+  rcPricePerTonne.value = ''; setRateEmpty();
+});
+
+setRateEmpty();
+</script>
+</body>
+</html>

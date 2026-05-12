@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painting & Putty Material Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #F7F9FC;
+      --surface:     #FFFFFF;
+      --surface-2:   #EEF2F8;
+      --ink:         #0D1B2A;
+      --ink-muted:   #5A6A7E;
+      --blue:        #1A56DB;
+      --blue-dark:   #1240A8;
+      --blue-soft:   #DBEAFE;
+      --border:      #D6E0EF;
+      --border-dark: #B0C0D8;
+      --shadow:      rgba(13,27,42,0.07);
+      --radius:      10px;
+      --radius-sm:   6px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .page-wrap { max-width: 1160px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    /* ── Header ── */
+    .header {
+      display: flex; align-items: flex-start;
+      justify-content: space-between; gap: 20px;
+      margin-bottom: 36px; padding-bottom: 24px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .header-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--blue-soft); color: var(--blue);
+      font-size: 10px; font-weight: 700; letter-spacing: 0.09em;
+      text-transform: uppercase; padding: 4px 10px;
+      border-radius: 4px; margin-bottom: 10px;
+    }
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(22px, 3.5vw, 34px);
+      font-weight: 800; line-height: 1.15; color: var(--ink);
+    }
+    h1 span { color: var(--blue); }
+    .header-sub { color: var(--ink-muted); font-size: 13px; margin-top: 6px; }
+    .header-icon {
+      width: 56px; height: 56px; background: var(--blue);
+      border-radius: var(--radius); display: flex;
+      align-items: center; justify-content: center; color: white; flex-shrink: 0;
+    }
+    .header-icon svg { width: 26px; height: 26px; }
+
+    /* ── Two-column layout ── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 480px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ── Left panel ── */
+    .left-panel { display: flex; flex-direction: column; gap: 18px; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 1px 8px var(--shadow);
+    }
+    .card-header {
+      background: var(--ink);
+      padding: 10px 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-header-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 11.5px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; color: white;
+    }
+
+    /* ── Area input ── */
+    .area-input-wrap { padding: 16px 18px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label {
+      font-size: 10.5px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted);
+    }
+    .input-wrap { position: relative; }
+
+    /* Big area input only */
+    .area-input {
+      width: 100%;
+      padding: 10px 60px 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 16px; font-weight: 700; color: var(--ink);
+      background: var(--surface); outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+      -moz-appearance: textfield;
+    }
+    .area-input::-webkit-inner-spin-button,
+    .area-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .area-input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(26,86,219,0.12);
+    }
+    .input-unit {
+      position: absolute; right: 12px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px; color: var(--ink-muted);
+      font-weight: 600; pointer-events: none; white-space: nowrap;
+    }
+    .error-msg { display: none; color: #dc2626; font-size: 11px; font-weight: 600; margin-top: 5px; }
+    .error-msg.show { display: block; }
+
+    /* ═══════════════════════════════════════
+       PARAMS TABLE — the main input grid
+    ═══════════════════════════════════════ */
+    .params-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+
+    .params-table thead tr { background: var(--surface-2); }
+    .params-table thead th {
+      padding: 9px 10px;
+      font-size: 9px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--ink-muted);
+      border-bottom: 1.5px solid var(--border-dark);
+      text-align: left; white-space: nowrap;
+      line-height: 1.3;
+    }
+
+    /* Column widths — Material | Rate | Coverage | Coats | Labor/coat */
+    .params-table col.col-mat      { width: 22%; }
+    .params-table col.col-rate     { width: 20%; }
+    .params-table col.col-cov      { width: 20%; }
+    .params-table col.col-coats    { width: 16%; }
+    .params-table col.col-labor    { width: 22%; }
+
+    .params-table tbody tr { border-bottom: 1px solid var(--border); }
+    .params-table tbody tr:last-child { border-bottom: none; }
+    .params-table tbody tr:hover { background: #F0F5FF; }
+    .params-table td { padding: 10px 10px; vertical-align: middle; }
+
+    .pt-material {
+      font-size: 12px; font-weight: 700; color: var(--ink);
+    }
+    .pt-material small {
+      display: block; font-size: 9px; font-weight: 500;
+      color: var(--ink-muted); margin-top: 1px;
+    }
+
+    /* ── Cell with ₹ prefix ── */
+    .prefix-wrap {
+      display: flex; align-items: center;
+      border: 1.5px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--surface);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .prefix-wrap:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(26,86,219,0.13);
+    }
+    .prefix-symbol {
+      padding: 0 6px 0 8px;
+      font-size: 12px; font-weight: 700; color: var(--blue);
+      background: var(--blue-soft);
+      border-right: 1px solid var(--border);
+      height: 100%;
+      display: flex; align-items: center;
+      white-space: nowrap;
+      line-height: 1;
+      align-self: stretch;
+    }
+    .pt-input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 6px;
+      border: none;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px; font-weight: 700; color: var(--ink);
+      background: var(--surface); outline: none;
+      -moz-appearance: textfield;
+    }
+    .pt-input::-webkit-inner-spin-button,
+    .pt-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    /* Plain input (no prefix) — coats */
+    .plain-input {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 5px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px; font-weight: 700; color: var(--ink);
+      background: var(--surface); outline: none;
+      text-align: center;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      -moz-appearance: textfield;
+    }
+    .plain-input::-webkit-inner-spin-button,
+    .plain-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .plain-input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(26,86,219,0.13);
+    }
+
+    .pt-unit {
+      font-size: 9px; color: var(--ink-muted); font-weight: 600;
+      display: block; margin-top: 3px;
+    }
+
+    /* ── Computed display (read-only) ── */
+    .computed-cell {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px; font-weight: 700; color: var(--blue);
+    }
+    .computed-cell small {
+      display: block; font-size: 9px; font-weight: 500;
+      color: var(--ink-muted); font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* ── Labor & Accessories card simple rows ── */
+    .la-table { width: 100%; border-collapse: collapse; }
+    .la-table tbody tr { border-bottom: 1px solid var(--border); }
+    .la-table tbody tr:last-child { border-bottom: none; }
+    .la-table td { padding: 11px 14px; vertical-align: middle; }
+    .la-label { font-size: 12px; font-weight: 700; color: var(--ink); }
+    .la-label small { display: block; font-size: 9px; font-weight: 500; color: var(--ink-muted); margin-top: 1px; }
+    .la-input-cell { width: 55%; }
+
+    /* Read-only computed total labor */
+    .labor-total-display {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--blue-soft); border: 1.5px solid var(--blue);
+      border-radius: 5px; padding: 7px 12px;
+    }
+    .labor-total-display .ltd-label {
+      font-size: 10px; font-weight: 700; color: var(--blue); letter-spacing: 0.04em;
+    }
+    .labor-total-display .ltd-value {
+      font-family: 'Syne', sans-serif; font-size: 16px;
+      font-weight: 800; color: var(--blue);
+    }
+
+    /* ── Buttons ── */
+    .btn-row { display: flex; gap: 10px; }
+    .btn-calc {
+      flex: 1; padding: 12px 20px;
+      background: var(--blue); color: white; border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      letter-spacing: 0.02em;
+      box-shadow: 0 3px 10px rgba(26,86,219,0.28);
+    }
+    .btn-calc:hover { background: var(--blue-dark); transform: translateY(-1px); }
+    .btn-calc:active { transform: translateY(0); }
+    .btn-print {
+      padding: 12px 16px;
+      background: var(--surface); color: var(--ink);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-print:hover { background: var(--surface-2); border-color: var(--blue); color: var(--blue); }
+    .btn-print svg { width: 15px; height: 15px; }
+
+    /* ── Right panel ── */
+    .right-panel { display: flex; flex-direction: column; gap: 16px; }
+
+    /* ── Summary tiles ── */
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .tile {
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 3px solid var(--blue); border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .tile-label {
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--ink-muted); margin-bottom: 5px;
+    }
+    .tile-value {
+      font-family: 'Syne', sans-serif; font-size: 20px;
+      font-weight: 800; color: var(--blue); line-height: 1;
+    }
+    .tile-unit { font-size: 10.5px; color: var(--ink-muted); margin-top: 3px; }
+
+    /* ── Results table card ── */
+    .results-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+      box-shadow: 0 1px 8px var(--shadow);
+    }
+    .results-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px; background: var(--ink);
+    }
+    .results-title {
+      font-family: 'Syne', sans-serif; font-size: 14px;
+      font-weight: 700; color: white;
+    }
+    .area-pill {
+      font-size: 11px; font-weight: 600; color: var(--blue-soft);
+      background: rgba(255,255,255,0.1); padding: 3px 10px; border-radius: 20px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table.res-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.res-table thead tr { background: var(--surface-2); }
+    table.res-table th {
+      padding: 10px 13px; text-align: left;
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--ink-muted);
+      border-bottom: 1.5px solid var(--border-dark); white-space: nowrap;
+    }
+    table.res-table tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s; }
+    table.res-table tbody tr:last-child { border-bottom: none; }
+    table.res-table tbody tr:hover { background: var(--blue-soft); }
+    table.res-table td { padding: 12px 13px; vertical-align: middle; }
+    td.sno { font-size: 10.5px; font-weight: 700; color: var(--ink-muted); width: 36px; }
+    td.mat { font-weight: 700; color: var(--ink); white-space: nowrap; }
+    td.uom-td { font-size: 11.5px; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
+    td.rate-td { font-size: 12px; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
+    td.qty-td {
+      font-family: 'Syne', sans-serif; font-size: 16px;
+      font-weight: 800; color: var(--blue); white-space: nowrap;
+    }
+    td.amt-td {
+      font-family: 'Syne', sans-serif; font-size: 14px;
+      font-weight: 700; color: var(--ink); white-space: nowrap;
+    }
+    td.rem { font-size: 11.5px; color: var(--ink-muted); line-height: 1.5; min-width: 160px; }
+    tr.total-row td {
+      background: var(--blue); color: white; font-weight: 700; border-bottom: none;
+    }
+    tr.total-row td.amt-td { color: white; font-size: 16px; }
+
+    /* ── Notes ── */
+    .notes-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 4px solid var(--blue); border-radius: var(--radius);
+      padding: 16px 20px;
+    }
+    .notes-heading {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--blue);
+      margin-bottom: 7px; display: flex; align-items: center; gap: 6px;
+    }
+    .quick-cost {
+      font-family: 'Syne', sans-serif; font-size: 17px;
+      font-weight: 800; color: var(--ink); margin-bottom: 5px;
+    }
+    .quick-cost span { color: var(--blue); }
+    .notes-text { font-size: 12.5px; color: var(--ink-muted); line-height: 1.65; }
+    .chip {
+      display: inline-block; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 4px;
+      padding: 1px 6px; font-size: 11px; font-weight: 700;
+      color: var(--ink); font-family: 'Courier New', monospace;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 40px; padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--ink-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 960px) {
+      .two-col { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 540px) {
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+      .header { flex-direction: column; }
+      .header-icon { display: none; }
+      .btn-row { flex-direction: column; }
+    }
+
+    /* ══════════════════════════
+       PRINT STYLES
+    ══════════════════════════ */
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: white !important; font-size: 11.5px; }
+      .page-wrap { padding: 16px; max-width: 100%; }
+      .print-header { display: block !important; }
+      .btn-row, .error-msg, .header-icon { display: none !important; }
+      .two-col { grid-template-columns: 1fr !important; gap: 14px !important; }
+      .card { border: 1px solid #ccc !important; box-shadow: none !important; break-inside: avoid; }
+      .card-header { background: #0D1B2A !important; }
+      .params-table thead tr { background: #EEF2F8 !important; }
+      .params-table tbody tr:hover { background: white !important; }
+      .prefix-wrap { border: 1px solid #ccc !important; }
+      .prefix-symbol { background: #DBEAFE !important; }
+      .results-header { background: #0D1B2A !important; }
+      .results-title { color: white !important; }
+      .area-pill { color: #DBEAFE !important; }
+      .tile { border-top: 3px solid #1A56DB !important; break-inside: avoid; }
+      .tile-value { color: #1A56DB !important; }
+      tr.total-row td { background: #1A56DB !important; color: white !important; }
+      tr.total-row td.amt-td { color: white !important; }
+      table.res-table tbody tr:hover { background: transparent !important; }
+      .notes-box { border-left: 4px solid #1A56DB !important; }
+      .quick-cost span { color: #1A56DB !important; }
+      .labor-total-display { background: #DBEAFE !important; border-color: #1A56DB !important; }
+      .ltd-label, .ltd-value { color: #1A56DB !important; }
+      .footer { margin-top: 16px; }
+    }
+
+    .print-header {
+      display: none;
+      text-align: center; margin-bottom: 16px;
+      padding-bottom: 12px; border-bottom: 2px solid #0D1B2A;
+    }
+    .print-header h2 {
+      font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #0D1B2A;
+    }
+    .print-header p { font-size: 11px; color: #5A6A7E; margin-top: 3px; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- Print title -->
+  <div class="print-header">
+    <h2>Painting &amp; Putty — Material Estimate</h2>
+    <p>Generated on <span id="printDate"></span> &nbsp;|&nbsp; For estimation purposes only</p>
+  </div>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div>
+      <div class="header-badge">🏗 Construction Estimator</div>
+      <h1>Painting &amp; Putty<br><span>Material Calculator</span></h1>
+      <p class="header-sub">Edit material rate, coverage per coat, number of coats, and labor rate per coat. All pre-filled with standard defaults.</p>
+    </div>
+    <div class="header-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
+      </svg>
+    </div>
+  </header>
+
+  <div class="two-col">
+
+    <!-- ══ LEFT PANEL ══ -->
+    <div class="left-panel">
+
+      <!-- Area -->
+      <div class="card">
+        <div class="card-header">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+          <span class="card-header-title">Total Painting Area</span>
+        </div>
+        <div class="area-input-wrap">
+          <div class="field">
+            <label for="totalArea">Walls + Ceiling combined</label>
+            <div class="input-wrap">
+              <input type="number" class="area-input" id="totalArea" value="2000" min="1" step="any" />
+              <span class="input-unit">sq.ft</span>
+            </div>
+            <p class="error-msg" id="errorMsg">Enter a valid area greater than zero.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Material Parameters -->
+      <div class="card">
+        <div class="card-header">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18"/></svg>
+          <span class="card-header-title">Material Parameters</span>
+        </div>
+
+        <table class="params-table">
+          <colgroup>
+            <col class="col-mat" />
+            <col class="col-rate" />
+            <col class="col-cov" />
+            <col class="col-coats" />
+            <col class="col-labor" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Material</th>
+              <th>Mat. Rate</th>
+              <th>Coverage<br><span style="font-weight:400;font-size:8px;text-transform:none;letter-spacing:0;">(per coat)</span></th>
+              <th style="text-align:center;">No. of<br>Coats</th>
+              <th>Labor<br><span style="font-weight:400;font-size:8px;text-transform:none;letter-spacing:0;">(₹/sq.ft per coat)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <!-- PUTTY -->
+            <tr>
+              <td>
+                <span class="pt-material">Wall Putty<small>per 40 kg bag</small></span>
+              </td>
+              <td>
+                <div class="prefix-wrap">
+                  <span class="prefix-symbol">₹</span>
+                  <input type="number" class="pt-input" id="puttyRate" value="900" min="0" step="10" />
+                </div>
+                <span class="pt-unit">per bag</span>
+              </td>
+              <td>
+                <div class="prefix-wrap">
+                  <input type="number" class="pt-input" id="puttyCoverage" value="24" min="0.5" step="0.5" style="padding-left:10px;" />
+                </div>
+                <span class="pt-unit">sq.ft / kg</span>
+              </td>
+              <td style="text-align:center;">
+                <input type="number" class="plain-input" id="puttyCoats" value="2" min="1" max="5" step="1" />
+                <span class="pt-unit" style="text-align:center;">coats</span>
+              </td>
+              <td>
+                <div class="prefix-wrap">
+                  <span class="prefix-symbol">₹</span>
+                  <input type="number" class="pt-input" id="puttyLaborRate" value="2.00" min="0" step="0.25" />
+                </div>
+                <span class="pt-unit">₹ / sq.ft / coat</span>
+              </td>
+            </tr>
+
+            <!-- PRIMER -->
+            <tr>
+              <td>
+                <span class="pt-material">Primer<small>per liter</small></span>
+              </td>
+              <td>
+                <div class="prefix-wrap">
+                  <span class="prefix-symbol">₹</span>
+                  <input type="number" class="pt-input" id="primerRate" value="220" min="0" step="5" />
+                </div>
+                <span class="pt-unit">per liter</span>
+              </td>
+              <td>
+                <div class="prefix-wrap">
+                  <input type="number" class="pt-input" id="primerCoverage" value="140" min="1" step="5" style="padding-left:10px;" />
+                </div>
+                <span class="pt-unit">sq.ft / L</span>
+              </td>
+              <td style="text-align:center;">
+                <input type="number" class="plain-input" id="primerCoats" value="1" min="1" max="5" step="1" />
+                <span class="pt-unit" style="text-align:center;">coats</span>
+              </td>
+              <td>
+                <div class="prefix-wrap">
+                  <span class="prefix-symbol">₹</span>
+                  <input type="number" class="pt-input" id="primerLaborRate" value="1.50" min="0" step="0.25" />
+                </div>
+                <span class="pt-unit">₹ / sq.ft / coat</span>
+              </td>
+            </tr>
+
+            <!-- PAINT -->
+            <tr>
+              <td>
+                <span class="pt-material">Paint<small>per liter</small></span>
+              </td>
+              <td>
+                <div class="prefix-wrap">
+                  <span class="prefix-symbol">₹</span>
+                  <input type="number" class="pt-input" id="paintRate" value="280" min="0" step="5" />
+                </div>
+                <span class="pt-unit">per liter</span>
+              </td>
+              <td>
+                <div class="prefix-wrap">
+                  <input type="number" class="pt-input" id="paintCoverage" value="130" min="1" step="5" style="padding-left:10px;" />
+                </div>
+                <span class="pt-unit">sq.ft / L</span>
+              </td>
+              <td style="text-align:center;">
+                <input type="number" class="plain-input" id="paintCoats" value="2" min="1" max="5" step="1" />
+                <span class="pt-unit" style="text-align:center;">coats</span>
+              </td>
+              <td>
+                <div class="prefix-wrap">
+                  <span class="prefix-symbol">₹</span>
+                  <input type="number" class="pt-input" id="paintLaborRate" value="2.00" min="0" step="0.25" />
+                </div>
+                <span class="pt-unit">₹ / sq.ft / coat</span>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Labor & Accessories -->
+      <div class="card">
+        <div class="card-header">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <span class="card-header-title">Labor &amp; Accessories</span>
+        </div>
+        <table class="la-table">
+          <tbody>
+            <tr>
+              <td>
+                <span class="la-label">Total Labor Rate<small>Auto-computed from above (editable)</small></span>
+              </td>
+              <td class="la-input-cell">
+                <div class="labor-total-display">
+                  <span class="ltd-label">₹/sq.ft</span>
+                  <span class="ltd-value" id="laborTotalDisplay">—</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <span class="la-label">Override Labor Rate<small>Leave 0 to use computed value above</small></span>
+              </td>
+              <td class="la-input-cell">
+                <div class="prefix-wrap" style="max-width:140px;">
+                  <span class="prefix-symbol">₹</span>
+                  <input type="number" class="pt-input" id="laborOverride" value="0" min="0" step="0.5" placeholder="0 = auto" />
+                </div>
+                <span class="pt-unit">₹ / sq.ft (0 = use computed)</span>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <span class="la-label">Accessories<small>Brushes, rollers, blades, masking tape</small></span>
+              </td>
+              <td class="la-input-cell">
+                <div class="prefix-wrap" style="max-width:140px;">
+                  <span class="prefix-symbol">₹</span>
+                  <input type="number" class="pt-input" id="accessoriesCost" value="2000" min="0" step="100" />
+                </div>
+                <span class="pt-unit">lump sum</span>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <span class="la-label">Putty Bag Size<small>For procurement rounding</small></span>
+              </td>
+              <td class="la-input-cell">
+                <div class="prefix-wrap" style="max-width:140px;">
+                  <input type="number" class="pt-input" id="puttyBagSize" value="40" min="1" step="1" style="padding-left:10px;" />
+                </div>
+                <span class="pt-unit">kg / bag</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row">
+        <button class="btn-calc" onclick="calculate()">⚡ Calculate</button>
+        <button class="btn-print" onclick="printReport()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Print / PDF
+        </button>
+      </div>
+
+    </div><!-- /left-panel -->
+
+    <!-- ══ RIGHT PANEL ══ -->
+    <div class="right-panel">
+
+      <!-- Tiles -->
+      <div class="summary-grid" id="summaryGrid">
+        <div class="tile">
+          <p class="tile-label">Painting Area</p>
+          <p class="tile-value" id="tileTotalArea">—</p>
+          <p class="tile-unit">sq.ft</p>
+        </div>
+        <div class="tile">
+          <p class="tile-label">Wall Putty</p>
+          <p class="tile-value" id="tilePuttyBags">—</p>
+          <p class="tile-unit">bags</p>
+        </div>
+        <div class="tile">
+          <p class="tile-label">Primer</p>
+          <p class="tile-value" id="tilePrimer">—</p>
+          <p class="tile-unit">Liters</p>
+        </div>
+        <div class="tile">
+          <p class="tile-label">Paint</p>
+          <p class="tile-value" id="tilePaint">—</p>
+          <p class="tile-unit">Liters</p>
+        </div>
+        <div class="tile">
+          <p class="tile-label">Material Cost</p>
+          <p class="tile-value" id="tileMaterialCost">—</p>
+          <p class="tile-unit">₹</p>
+        </div>
+        <div class="tile">
+          <p class="tile-label">Grand Total</p>
+          <p class="tile-value" id="tileTotalCost">—</p>
+          <p class="tile-unit">₹ incl. labor</p>
+        </div>
+      </div>
+
+      <!-- Results table -->
+      <div class="results-card" id="resultsCard">
+        <div class="results-header">
+          <p class="results-title">Rate Analysis — Painting &amp; Putty</p>
+          <span class="area-pill" id="areaLabel"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="res-table">
+            <thead>
+              <tr>
+                <th>S.No</th>
+                <th>Item</th>
+                <th>UOM</th>
+                <th>Qty</th>
+                <th>Mat. Rate</th>
+                <th>Mat. Amt (₹)</th>
+                <th>Labor Rate</th>
+                <th>Labor Amt (₹)</th>
+                <th>Total (₹)</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="notes-box" id="notesBox">
+        <p class="notes-heading">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          Cost per sq.ft Breakdown
+        </p>
+        <p class="quick-cost">All-in Rate: <span id="allInRate">—</span> <span style="font-size:14px;font-weight:600;color:var(--ink-muted);">/ sq.ft</span></p>
+        <p class="notes-text" id="notesText">Enter area and click Calculate to see breakdown.</p>
+      </div>
+
+    </div><!-- /right-panel -->
+  </div><!-- /two-col -->
+
+  <footer class="footer">
+    <span>Painting &amp; Putty Calculator — For estimation purposes only</span>
+    <span>Quantities may vary by surface condition and product brand</span>
+  </footer>
+
+</div>
+
+<script>
+  /* ── helpers ── */
+  function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+  function fmt(n, d = 0) {
+    return n.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  /* ── Update computed labor total display live ── */
+  function updateLaborDisplay() {
+    const puttyL  = v('puttyLaborRate')  * v('puttyCoats');
+    const primerL = v('primerLaborRate') * v('primerCoats');
+    const paintL  = v('paintLaborRate')  * v('paintCoats');
+    const total   = puttyL + primerL + paintL;
+    document.getElementById('laborTotalDisplay').textContent = '₹' + fmt(total, 2);
+    return total;
+  }
+
+  /* ── main calculation ── */
+  function calculate() {
+    const area = v('totalArea');
+    const err  = document.getElementById('errorMsg');
+    if (!area || area <= 0) { err.classList.add('show'); return; }
+    err.classList.remove('show');
+
+    /* Material params */
+    const bagSize       = v('puttyBagSize');
+
+    const puttyCov      = v('puttyCoverage');    // sq.ft/kg per coat
+    const puttyCoats    = v('puttyCoats');
+    const puttyMatRate  = v('puttyRate');          // ₹/bag
+    const puttyLaborPc  = v('puttyLaborRate');     // ₹/sq.ft per coat
+
+    const primerCov     = v('primerCoverage');   // sq.ft/L per coat
+    const primerCoats   = v('primerCoats');
+    const primerMatRate = v('primerRate');         // ₹/L
+    const primerLaborPc = v('primerLaborRate');    // ₹/sq.ft per coat
+
+    const paintCov      = v('paintCoverage');    // sq.ft/L per coat
+    const paintCoats    = v('paintCoats');
+    const paintMatRate  = v('paintRate');          // ₹/L
+    const paintLaborPc  = v('paintLaborRate');     // ₹/sq.ft per coat
+
+    const accessories   = v('accessoriesCost');   // ₹ lump sum
+
+    /* Labor rate: override if non-zero, else computed */
+    const computedLaborRate = (puttyLaborPc * puttyCoats)
+                            + (primerLaborPc * primerCoats)
+                            + (paintLaborPc  * paintCoats);
+    const overrideRate  = v('laborOverride');
+    const laborRate     = overrideRate > 0 ? overrideRate : computedLaborRate;
+
+    /* Quantities — coverage entered is per coat */
+    const puttyKg   = (area / puttyCov)  * puttyCoats;
+    const puttyBags = Math.ceil(puttyKg / bagSize);
+    const primerLtr = (area / primerCov) * primerCoats;
+    const paintLtr  = (area / paintCov)  * paintCoats;
+
+    /* Material amounts */
+    const puttyMatAmt  = puttyBags * puttyMatRate;
+    const primerMatAmt = primerLtr * primerMatRate;
+    const paintMatAmt  = paintLtr  * paintMatRate;
+    const matTotal     = puttyMatAmt + primerMatAmt + paintMatAmt;
+
+    /* Labor amounts per item */
+    const puttyLaborAmt  = area * puttyLaborPc  * puttyCoats;
+    const primerLaborAmt = area * primerLaborPc * primerCoats;
+    const paintLaborAmt  = area * paintLaborPc  * paintCoats;
+    const laborTotal     = overrideRate > 0
+                         ? area * overrideRate
+                         : puttyLaborAmt + primerLaborAmt + paintLaborAmt;
+
+    const grandTotal = matTotal + laborTotal + accessories;
+
+    /* Update computed display */
+    updateLaborDisplay();
+
+    /* Tiles */
+    document.getElementById('tileTotalArea').textContent    = fmt(area);
+    document.getElementById('tilePuttyBags').textContent    = puttyBags;
+    document.getElementById('tilePrimer').textContent       = primerLtr.toFixed(2);
+    document.getElementById('tilePaint').textContent        = paintLtr.toFixed(2);
+    document.getElementById('tileMaterialCost').textContent = '₹' + fmt(matTotal);
+    document.getElementById('tileTotalCost').textContent    = '₹' + fmt(grandTotal);
+
+    /* Table rows */
+    const overrideNote = overrideRate > 0
+      ? `<em>Override applied: ₹${fmt(overrideRate,2)}/sq.ft flat</em>`
+      : '';
+
+    document.getElementById('tableBody').innerHTML = `
+      <tr>
+        <td class="sno">01</td>
+        <td class="mat">Wall Putty</td>
+        <td class="uom-td">${bagSize} kg bags</td>
+        <td class="qty-td">${puttyBags} bags</td>
+        <td class="rate-td">₹${fmt(puttyMatRate)}/bag</td>
+        <td class="amt-td">₹${fmt(puttyMatAmt)}</td>
+        <td class="rate-td">₹${fmt(puttyLaborPc,2)}/sqft/coat × ${puttyCoats}</td>
+        <td class="amt-td">${overrideRate > 0 ? '—' : '₹' + fmt(puttyLaborAmt)}</td>
+        <td class="amt-td" style="font-weight:800;">₹${fmt(puttyMatAmt + (overrideRate > 0 ? 0 : puttyLaborAmt))}</td>
+        <td class="rem">${puttyCoats}-coat. ${puttyCov} sq.ft/kg/coat.<br>Raw: ${puttyKg.toFixed(1)} kg → ${puttyBags} bags (↑).</td>
+      </tr>
+      <tr>
+        <td class="sno">02</td>
+        <td class="mat">Primer</td>
+        <td class="uom-td">Liters</td>
+        <td class="qty-td">${primerLtr.toFixed(2)} L</td>
+        <td class="rate-td">₹${fmt(primerMatRate)}/L</td>
+        <td class="amt-td">₹${fmt(primerMatAmt)}</td>
+        <td class="rate-td">₹${fmt(primerLaborPc,2)}/sqft/coat × ${primerCoats}</td>
+        <td class="amt-td">${overrideRate > 0 ? '—' : '₹' + fmt(primerLaborAmt)}</td>
+        <td class="amt-td" style="font-weight:800;">₹${fmt(primerMatAmt + (overrideRate > 0 ? 0 : primerLaborAmt))}</td>
+        <td class="rem">${primerCoats}-coat over putty. ${primerCov} sq.ft/L/coat.</td>
+      </tr>
+      <tr>
+        <td class="sno">03</td>
+        <td class="mat">Paint</td>
+        <td class="uom-td">Liters</td>
+        <td class="qty-td">${paintLtr.toFixed(2)} L</td>
+        <td class="rate-td">₹${fmt(paintMatRate)}/L</td>
+        <td class="amt-td">₹${fmt(paintMatAmt)}</td>
+        <td class="rate-td">₹${fmt(paintLaborPc,2)}/sqft/coat × ${paintCoats}</td>
+        <td class="amt-td">${overrideRate > 0 ? '—' : '₹' + fmt(paintLaborAmt)}</td>
+        <td class="amt-td" style="font-weight:800;">₹${fmt(paintMatAmt + (overrideRate > 0 ? 0 : paintLaborAmt))}</td>
+        <td class="rem">${paintCoats}-coat finish. ${paintCov} sq.ft/L/coat.</td>
+      </tr>
+      <tr>
+        <td class="sno">04</td>
+        <td class="mat">Labor Total</td>
+        <td class="uom-td">sq.ft</td>
+        <td class="qty-td">${fmt(area)} sqft</td>
+        <td class="rate-td">—</td>
+        <td class="amt-td">—</td>
+        <td class="rate-td">₹${fmt(laborRate,2)}/sq.ft ${overrideRate > 0 ? '(override)' : '(computed)'}</td>
+        <td class="amt-td">₹${fmt(laborTotal)}</td>
+        <td class="amt-td" style="font-weight:800;">₹${fmt(laborTotal)}</td>
+        <td class="rem">${overrideNote || `Putty ₹${fmt(puttyLaborAmt)} + Primer ₹${fmt(primerLaborAmt)} + Paint ₹${fmt(paintLaborAmt)}`}</td>
+      </tr>
+      <tr>
+        <td class="sno">05</td>
+        <td class="mat">Accessories</td>
+        <td class="uom-td">L.S.</td>
+        <td class="qty-td">1 LS</td>
+        <td class="rate-td">—</td>
+        <td class="amt-td">—</td>
+        <td class="rate-td">—</td>
+        <td class="amt-td">—</td>
+        <td class="amt-td" style="font-weight:800;">₹${fmt(accessories)}</td>
+        <td class="rem">Brushes, rollers, blades, masking tape.</td>
+      </tr>
+      <tr class="total-row">
+        <td class="sno"></td>
+        <td class="mat" colspan="7">Grand Total — Material + Labor + Accessories</td>
+        <td class="amt-td">₹${fmt(grandTotal)}</td>
+        <td></td>
+      </tr>
+    `;
+
+    document.getElementById('areaLabel').textContent = `Area: ${fmt(area)} sq.ft`;
+
+    /* Per sq.ft breakdown */
+    const matPerSft   = matTotal   / area;
+    const laborPerSft = laborTotal / area;
+    const accPerSft   = accessories / area;
+    const allInPerSft = grandTotal  / area;
+
+    document.getElementById('allInRate').textContent = '₹' + fmt(allInPerSft, 2);
+    document.getElementById('notesText').innerHTML = `
+      <span class="chip">₹${fmt(matPerSft, 2)}/sq.ft</span> material &nbsp;+&nbsp;
+      <span class="chip">₹${fmt(laborPerSft, 2)}/sq.ft</span> labor &nbsp;+&nbsp;
+      <span class="chip">₹${fmt(accPerSft, 2)}/sq.ft</span> accessories
+      &nbsp;=&nbsp;
+      <span class="chip" style="background:var(--blue);color:white;border-color:var(--blue);">₹${fmt(allInPerSft, 2)}/sq.ft</span> all-in<br><br>
+      Total: ₹${fmt(matTotal)} material + ₹${fmt(laborTotal)} labor + ₹${fmt(accessories)} accessories
+      = <strong>₹${fmt(grandTotal)}</strong> for ${fmt(area)} sq.ft.
+    `;
+  }
+
+  /* ── Print ── */
+  function printReport() {
+    calculate();
+    document.getElementById('printDate').textContent =
+      new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' });
+    setTimeout(() => window.print(), 150);
+  }
+
+  /* ── Live labor display update on any labor/coat input change ── */
+  ['puttyLaborRate','puttyCoats','primerLaborRate','primerCoats','paintLaborRate','paintCoats']
+    .forEach(id => document.getElementById(id).addEventListener('input', updateLaborDisplay));
+
+  /* ── Enter key triggers calc ── */
+  document.querySelectorAll('input[type="number"]').forEach(inp => {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+  });
+
+  /* ── Auto-run on load ── */
+  window.addEventListener('load', () => { updateLaborDisplay(); calculate(); });
+</script>
+</body>
+</html>

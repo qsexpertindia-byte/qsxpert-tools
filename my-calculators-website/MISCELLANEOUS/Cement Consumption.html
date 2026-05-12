@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPWD Cement Consumption Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =============================================
+       CSS VARIABLES & RESET
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0f1117;
+      --surface:    #181c26;
+      --surface2:   #1e2333;
+      --border:     #2b3045;
+      --accent:     #f5a623;
+      --accent2:    #e8630a;
+      --text:       #dde2f0;
+      --text-dim:   #7a849e;
+      --text-muted: #4a526a;
+      --green:      #2ec27e;
+      --red:        #e84855;
+      --radius:     6px;
+      --mono:       'IBM Plex Mono', monospace;
+      --display:    'Barlow Condensed', sans-serif;
+      --body:       'Barlow', sans-serif;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* =============================================
+       LAYOUT STRUCTURE
+    ============================================= */
+    .page-wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 20px 60px;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 32px 20px 28px;
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 20px;
+    }
+
+    .header-badge {
+      background: var(--accent);
+      color: #000;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      padding: 4px 8px;
+      border-radius: 3px;
+      white-space: nowrap;
+      margin-bottom: 4px;
+    }
+
+    .header-title {
+      font-family: var(--display);
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1;
+      color: #fff;
+      text-transform: uppercase;
+    }
+
+    .header-title span {
+      color: var(--accent);
+    }
+
+    .header-sub {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-top: 6px;
+      font-family: var(--mono);
+      letter-spacing: 0.04em;
+    }
+
+    /* =============================================
+       SECTION LABELS
+    ============================================= */
+    .section-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* =============================================
+       CARD / PANEL
+    ============================================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-top: 28px;
+    }
+
+    /* =============================================
+       FORM GRID
+    ============================================= */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .form-group label {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .form-group select,
+    .form-group input[type="number"] {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .form-group select:focus,
+    .form-group input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.12);
+    }
+
+    .select-wrap {
+      position: relative;
+    }
+
+    .select-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 12px;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.4;
+    }
+
+    /* =============================================
+       UNIT HINT
+    ============================================= */
+    .unit-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      margin-top: -3px;
+    }
+
+    /* =============================================
+       CALCULATE BUTTON
+    ============================================= */
+    .btn-row {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-calc {
+      background: var(--accent);
+      color: #000;
+      font-family: var(--display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: none;
+      padding: 13px 36px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-calc:hover  { background: var(--accent2); }
+    .btn-calc:active { transform: scale(0.98); }
+
+    .btn-reset {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 13px 20px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .btn-reset:hover { border-color: var(--text-muted); color: var(--text); }
+
+    /* =============================================
+       ERROR / VALIDATION
+    ============================================= */
+    .error-msg {
+      display: none;
+      background: rgba(232, 72, 85, 0.1);
+      border: 1px solid rgba(232, 72, 85, 0.3);
+      color: var(--red);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      margin-top: 14px;
+    }
+
+    .error-msg.visible { display: block; }
+
+    /* =============================================
+       RESULTS SECTION
+    ============================================= */
+    #results-section {
+      display: none;
+      margin-top: 32px;
+      animation: fadeUp 0.3s ease;
+    }
+
+    #results-section.visible { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Summary stat blocks */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .stat-box.highlight {
+      border-color: var(--accent);
+      background: rgba(245, 166, 35, 0.06);
+    }
+
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: var(--display);
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1;
+      color: #fff;
+    }
+
+    .stat-box.highlight .stat-value { color: var(--accent); }
+
+    .stat-unit {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* =============================================
+       RESULTS TABLE
+    ============================================= */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    thead tr {
+      background: var(--surface2);
+      border-bottom: 2px solid var(--accent);
+    }
+
+    thead th {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 12px 16px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.025); }
+
+    tbody td {
+      padding: 14px 16px;
+      vertical-align: top;
+    }
+
+    .td-sno {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      width: 44px;
+    }
+
+    .td-name {
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .td-uom {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .td-qty {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .td-remark {
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.5;
+      max-width: 340px;
+    }
+
+    /* =============================================
+       CALCULATION BREAKDOWN
+    ============================================= */
+    .breakdown {
+      margin-top: 24px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+    }
+
+    .breakdown-title {
+      font-family: var(--display);
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+    }
+
+    .breakdown-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .breakdown-steps li {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-dim);
+      display: flex;
+      gap: 12px;
+      align-items: baseline;
+    }
+
+    .step-num {
+      font-size: 10px;
+      background: var(--border);
+      color: var(--text-muted);
+      border-radius: 3px;
+      padding: 1px 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .step-text em {
+      font-style: normal;
+      color: var(--text);
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    footer {
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    footer strong { color: var(--text-dim); }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 600px) {
+      header { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .card { padding: 20px 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .btn-row { flex-direction: column; align-items: flex-start; }
+      .btn-calc { width: 100%; text-align: center; }
+      .btn-reset { width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <div class="header-badge">CPWD Smart Method · IS:2250 Reference</div>
+      <h1 class="header-title">Cement <span>Consumption</span><br>Calculator</h1>
+      <p class="header-sub">Plastering · Tile Flooring · Granite Flooring · Brickwork</p>
+    </div>
+  </header>
+
+  <div class="page-wrap">
+
+    <!-- INPUT CARD -->
+    <div class="card">
+      <div class="section-label">Input Parameters</div>
+      <div class="form-grid">
+
+        <!-- Activity Type -->
+        <div class="form-group">
+          <label for="activityType">Activity Type</label>
+          <div class="select-wrap">
+            <select id="activityType">
+              <option value="">— Select Activity —</option>
+              <option value="plastering">Plastering</option>
+              <option value="tile">Tile Flooring</option>
+              <option value="granite">Granite Flooring</option>
+              <option value="brickwork">Brickwork</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Thickness / Sub-type (dynamic) -->
+        <div class="form-group" id="thicknessGroup">
+          <label for="thickness" id="thicknessLabel">Thickness / Sub-type</label>
+          <div class="select-wrap">
+            <select id="thickness">
+              <option value="">— Select Activity First —</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Mix Ratio -->
+        <div class="form-group">
+          <label for="mixRatio">Mix Ratio (Cement : Sand)</label>
+          <div class="select-wrap">
+            <select id="mixRatio">
+              <option value="">— Select Ratio —</option>
+              <option value="1:4">1 : 4</option>
+              <option value="1:6">1 : 6</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Quantity -->
+        <div class="form-group">
+          <label for="quantity" id="quantityLabel">Total Work Quantity</label>
+          <input type="number" id="quantity" min="0.01" step="0.01" placeholder="e.g. 100" />
+          <div class="unit-hint" id="quantityHint">Select activity to see unit</div>
+        </div>
+
+      </div>
+
+      <!-- Action Row -->
+      <div class="btn-row">
+        <button class="btn-calc" onclick="calculate()">Calculate Materials</button>
+        <button class="btn-reset" onclick="resetForm()">Reset</button>
+      </div>
+
+      <!-- Validation error -->
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+
+    <!-- RESULTS SECTION -->
+    <div id="results-section">
+      <div class="section-label">Material Estimate</div>
+
+      <!-- Quick stats -->
+      <div class="stat-row" id="statRow"></div>
+
+      <!-- Main table -->
+      <div class="table-wrap">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th>S.No</th>
+              <th>Material Name</th>
+              <th>UOM</th>
+              <th>Quantity</th>
+              <th>Placement &amp; Usage Details / Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Step-by-step breakdown -->
+      <div class="breakdown">
+        <div class="breakdown-title">Calculation Breakdown</div>
+        <ul class="breakdown-steps" id="breakdownSteps"></ul>
+      </div>
+    </div>
+
+    <footer>
+      <strong>Reference:</strong> CPWD DSR · IS:2250 · Smart Method of Cement Mortar Calculation<br>
+      All values are indicative. Actual consumption may vary with workmanship, site conditions, and wastage allowance.
+    </footer>
+
+  </div>
+
+  <script>
+    /* =============================================
+       CONFIGURATION — update these constants if
+       CPWD standards are revised or you want to
+       add new activities / ratios.
+    ============================================= */
+
+    // Cement content (kg) per 1 cubic meter of mortar, by mix ratio
+    const CEMENT_CONSTANTS = {
+      "1:4": 380,   // kg/cum — richer mix, more cement
+      "1:6": 250    // kg/cum — leaner mix, less cement
+    };
+
+    // Mortar volume coefficients (cum) per 10 sq.m for plastering,
+    // keyed by thickness in mm
+    const PLASTER_MORTAR_COEFF = {
+      "6mm":  0.072,
+      "12mm": 0.145,
+      "15mm": 0.172,
+      "20mm": 0.224
+    };
+
+    // Flooring mortar volume (cum per 10 sq.m)
+    const FLOORING_MORTAR_COEFF = {
+      "tile":    0.240,   // slightly higher to reduce voids under tiles
+      "granite": 0.224
+    };
+
+    // Cement slurry for back-pasting (kg per sq.m) — flooring only
+    const SLURRY_KG_PER_SQM = {
+      "tile":    3.3,
+      "granite": 4.4
+    };
+
+    // Brickwork: mortar fraction per 1 cu.m of finished brickwork
+    const BRICKWORK_MORTAR_FRACTION = 0.25; // cum of mortar per cum of BW
+
+    /* =============================================
+       DYNAMIC DROPDOWN — populate thickness/
+       sub-type options based on selected activity
+    ============================================= */
+    document.getElementById("activityType").addEventListener("change", function () {
+      const activity = this.value;
+      const sel      = document.getElementById("thickness");
+      const label    = document.getElementById("thicknessLabel");
+      const hint     = document.getElementById("quantityHint");
+      const qtyLabel = document.getElementById("quantityLabel");
+
+      sel.innerHTML = ""; // clear old options
+
+      if (activity === "plastering") {
+        label.textContent = "Plaster Thickness";
+        qtyLabel.textContent = "Total Plaster Area";
+        hint.textContent = "Unit: Square Meters (sq.m)";
+        [["6mm","6 mm"], ["12mm","12 mm"], ["15mm","15 mm"], ["20mm","20 mm"]].forEach(([v, t]) => {
+          sel.innerHTML += `<option value="${v}">${t} thick</option>`;
+        });
+
+      } else if (activity === "tile") {
+        label.textContent = "Bed Thickness";
+        qtyLabel.textContent = "Total Flooring Area";
+        hint.textContent = "Unit: Square Meters (sq.m)";
+        sel.innerHTML = `<option value="20mm">20 mm Bed</option>`;
+
+      } else if (activity === "granite") {
+        label.textContent = "Bed Thickness";
+        qtyLabel.textContent = "Total Flooring Area";
+        hint.textContent = "Unit: Square Meters (sq.m)";
+        sel.innerHTML = `<option value="20mm">20 mm Bed</option>`;
+
+      } else if (activity === "brickwork") {
+        label.textContent = "Mortar Bed (standard)";
+        qtyLabel.textContent = "Total Brickwork Volume";
+        hint.textContent = "Unit: Cubic Meters (cu.m)";
+        sel.innerHTML = `<option value="standard">Standard Masonry</option>`;
+
+      } else {
+        sel.innerHTML = `<option value="">— Select Activity First —</option>`;
+        qtyLabel.textContent = "Total Work Quantity";
+        hint.textContent = "Select activity to see unit";
+      }
+    });
+
+    /* =============================================
+       VALIDATION HELPER
+    ============================================= */
+    function showError(msg) {
+      const el = document.getElementById("errorMsg");
+      el.textContent = msg;
+      el.classList.add("visible");
+    }
+
+    function clearError() {
+      document.getElementById("errorMsg").classList.remove("visible");
+    }
+
+    /* =============================================
+       RESET FORM
+    ============================================= */
+    function resetForm() {
+      document.getElementById("activityType").value = "";
+      document.getElementById("thickness").innerHTML = `<option value="">— Select Activity First —</option>`;
+      document.getElementById("mixRatio").value = "";
+      document.getElementById("quantity").value = "";
+      document.getElementById("quantityLabel").textContent = "Total Work Quantity";
+      document.getElementById("quantityHint").textContent = "Select activity to see unit";
+      document.getElementById("thicknessLabel").textContent = "Thickness / Sub-type";
+      clearError();
+      document.getElementById("results-section").classList.remove("visible");
+    }
+
+    /* =============================================
+       CORE CALCULATION LOGIC
+       Implements the 5-step CPWD Smart Method
+    ============================================= */
+    function calculate() {
+      clearError();
+
+      // --- Gather inputs ---
+      const activity  = document.getElementById("activityType").value;
+      const thickness = document.getElementById("thickness").value;
+      const ratio     = document.getElementById("mixRatio").value;
+      const quantity  = parseFloat(document.getElementById("quantity").value);
+
+      // --- Validate ---
+      if (!activity)           return showError("Please select an Activity Type.");
+      if (!ratio)              return showError("Please select a Mix Ratio.");
+      if (!quantity || quantity <= 0) return showError("Please enter a valid positive quantity.");
+
+      // --- Step 1: Cement ratio constant (kg/cum) ---
+      const cementConstant = CEMENT_CONSTANTS[ratio];
+
+      let mortarCoeff;     // cum of mortar
+      let slurryPerSqm = 0;
+      let steps = [];
+      let baseCementPerUnit; // kg per sq.m (or per cu.m for brickwork)
+      let totalCementKg;
+      let unitLabel;
+      let remark;
+      let activityLabel;
+
+      // --- Step 2 & 3: Mortar coefficient and base cement ---
+
+      if (activity === "plastering") {
+        activityLabel = `Plastering — ${thickness} thick`;
+        unitLabel = "sq.m";
+        mortarCoeff = PLASTER_MORTAR_COEFF[thickness];
+
+        // Base cement per sq.m = (coeff for 10 sq.m × constant) / 10
+        baseCementPerUnit = (mortarCoeff * cementConstant) / 10;
+
+        // No slurry for plastering
+        totalCementKg = baseCementPerUnit * quantity;
+        remark = "Used to prepare cement mortar. Calculated using the specific mortar volume coefficient for the chosen plaster thickness.";
+
+        steps = [
+          `Step 1 — Ratio Constant (${ratio}): <em>${cementConstant} kg/cu.m of mortar</em>`,
+          `Step 2 — Mortar Coefficient (${thickness} per 10 sq.m): <em>${mortarCoeff} cu.m</em>`,
+          `Step 3 — Base Cement per sq.m: <em>(${mortarCoeff} × ${cementConstant}) ÷ 10 = ${baseCementPerUnit.toFixed(3)} kg/sq.m</em>`,
+          `Step 4 — No slurry for plastering`,
+          `Step 5 — Total Cement: <em>${baseCementPerUnit.toFixed(3)} × ${quantity} sq.m = ${totalCementKg.toFixed(2)} kg → ${(totalCementKg/50).toFixed(2)} bags</em>`
+        ];
+
+      } else if (activity === "tile") {
+        activityLabel = `Tile Flooring — 20mm Bed`;
+        unitLabel = "sq.m";
+        mortarCoeff = FLOORING_MORTAR_COEFF["tile"];
+        slurryPerSqm = SLURRY_KG_PER_SQM["tile"];
+
+        baseCementPerUnit = (mortarCoeff * cementConstant) / 10;
+        const slurryTotal = slurryPerSqm * quantity;
+        totalCementKg = (baseCementPerUnit * quantity) + slurryTotal;
+        remark = "Includes cement for both the base mortar bed and back-pasting slurry (3.3 kg/sq.m for tiles). Slurry ensures proper adhesion under each tile.";
+
+        steps = [
+          `Step 1 — Ratio Constant (${ratio}): <em>${cementConstant} kg/cu.m of mortar</em>`,
+          `Step 2 — Mortar Coefficient (Tile per 10 sq.m): <em>${mortarCoeff} cu.m</em>`,
+          `Step 3 — Base Mortar Cement: <em>(${mortarCoeff} × ${cementConstant}) ÷ 10 = ${baseCementPerUnit.toFixed(3)} kg/sq.m × ${quantity} = ${(baseCementPerUnit*quantity).toFixed(2)} kg</em>`,
+          `Step 4 — Tile Slurry (3.3 kg/sq.m): <em>3.3 × ${quantity} = ${slurryTotal.toFixed(2)} kg</em>`,
+          `Step 5 — Total Cement: <em>${(baseCementPerUnit*quantity).toFixed(2)} + ${slurryTotal.toFixed(2)} = ${totalCementKg.toFixed(2)} kg → ${(totalCementKg/50).toFixed(2)} bags</em>`
+        ];
+
+      } else if (activity === "granite") {
+        activityLabel = `Granite Flooring — 20mm Bed`;
+        unitLabel = "sq.m";
+        mortarCoeff = FLOORING_MORTAR_COEFF["granite"];
+        slurryPerSqm = SLURRY_KG_PER_SQM["granite"];
+
+        baseCementPerUnit = (mortarCoeff * cementConstant) / 10;
+        const slurryTotal = slurryPerSqm * quantity;
+        totalCementKg = (baseCementPerUnit * quantity) + slurryTotal;
+        remark = "Includes cement for both the base mortar bed and back-pasting slurry (4.4 kg/sq.m for granite/stone). Slurry is higher than tiles due to the denser, heavier stone.";
+
+        steps = [
+          `Step 1 — Ratio Constant (${ratio}): <em>${cementConstant} kg/cu.m of mortar</em>`,
+          `Step 2 — Mortar Coefficient (Granite per 10 sq.m): <em>${mortarCoeff} cu.m</em>`,
+          `Step 3 — Base Mortar Cement: <em>(${mortarCoeff} × ${cementConstant}) ÷ 10 = ${baseCementPerUnit.toFixed(3)} kg/sq.m × ${quantity} = ${(baseCementPerUnit*quantity).toFixed(2)} kg</em>`,
+          `Step 4 — Granite Slurry (4.4 kg/sq.m): <em>4.4 × ${quantity} = ${slurryTotal.toFixed(2)} kg</em>`,
+          `Step 5 — Total Cement: <em>${(baseCementPerUnit*quantity).toFixed(2)} + ${slurryTotal.toFixed(2)} = ${totalCementKg.toFixed(2)} kg → ${(totalCementKg/50).toFixed(2)} bags</em>`
+        ];
+
+      } else if (activity === "brickwork") {
+        activityLabel = `Brickwork — Standard Masonry`;
+        unitLabel = "cu.m";
+        mortarCoeff = BRICKWORK_MORTAR_FRACTION;
+
+        // For brickwork: kg per cum = 0.25 × constant (no /10 divide)
+        baseCementPerUnit = mortarCoeff * cementConstant;
+        totalCementKg = baseCementPerUnit * quantity;
+        remark = "Used to prepare masonry mortar. Standard consumption is taken as 0.25 cu.m of mortar per 1 cu.m of finished brickwork (accounts for joint volume).";
+
+        steps = [
+          `Step 1 — Ratio Constant (${ratio}): <em>${cementConstant} kg/cu.m of mortar</em>`,
+          `Step 2 — Mortar Fraction per cu.m of BW: <em>${mortarCoeff} cu.m</em>`,
+          `Step 3 — Base Cement per cu.m of BW: <em>${mortarCoeff} × ${cementConstant} = ${baseCementPerUnit.toFixed(2)} kg/cu.m</em>`,
+          `Step 4 — No slurry for brickwork`,
+          `Step 5 — Total Cement: <em>${baseCementPerUnit.toFixed(2)} × ${quantity} cu.m = ${totalCementKg.toFixed(2)} kg → ${(totalCementKg/50).toFixed(2)} bags</em>`
+        ];
+      }
+
+      const totalBags = totalCementKg / 50;
+
+      // --- Render output ---
+      renderResults({
+        activityLabel, unitLabel, quantity, ratio,
+        totalCementKg, totalBags, remark, steps
+      });
+    }
+
+    /* =============================================
+       RENDER RESULTS
+    ============================================= */
+    function renderResults(r) {
+      // Quick stat boxes
+      document.getElementById("statRow").innerHTML = `
+        <div class="stat-box highlight">
+          <div class="stat-label">Total Cement</div>
+          <div class="stat-value">${r.totalCementKg.toFixed(2)}</div>
+          <div class="stat-unit">Kilograms (kg)</div>
+        </div>
+        <div class="stat-box highlight">
+          <div class="stat-label">Cement Bags</div>
+          <div class="stat-value">${r.totalBags.toFixed(2)}</div>
+          <div class="stat-unit">@ 50 kg per bag</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Whole Bags Required</div>
+          <div class="stat-value">${Math.ceil(r.totalBags)}</div>
+          <div class="stat-unit">Rounded up to nearest bag</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Work Quantity</div>
+          <div class="stat-value">${r.quantity}</div>
+          <div class="stat-unit">${r.unitLabel} · ${r.activityLabel}</div>
+        </div>
+      `;
+
+      // Main table row
+      document.getElementById("resultsBody").innerHTML = `
+        <tr>
+          <td class="td-sno">01</td>
+          <td class="td-name">Cement (OPC / PPC)<br><span style="font-size:11px;font-weight:400;color:var(--text-muted)">Mix Ratio ${r.ratio}</span></td>
+          <td class="td-uom">Kg &amp; Bags<br><span style="font-size:10px;color:var(--text-muted)">(50 kg / bag)</span></td>
+          <td class="td-qty">
+            ${r.totalCementKg.toFixed(2)} kg<br>
+            <span style="font-size:12px">${r.totalBags.toFixed(2)} bags</span><br>
+            <span style="font-size:11px;color:var(--text-muted)">(${Math.ceil(r.totalBags)} bags whole)</span>
+          </td>
+          <td class="td-remark">${r.remark}</td>
+        </tr>
+      `;
+
+      // Breakdown steps
+      const ul = document.getElementById("breakdownSteps");
+      ul.innerHTML = r.steps.map((s, i) =>
+        `<li><span class="step-num">0${i+1}</span><span class="step-text">${s}</span></li>`
+      ).join("");
+
+      // Show section
+      const section = document.getElementById("results-section");
+      section.classList.add("visible");
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  </script>
+</body>
+</html>

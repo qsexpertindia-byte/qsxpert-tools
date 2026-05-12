@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staircase BBS — Double Mat</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#0d1b2a;--navy2:#1a2d42;--navy3:#243b55;
+  --steel:#2563a8;--steel-lt:#dbeafe;--steel-bd:#93c5fd;
+  --amber:#b45309;--amber-lt:#fef3c7;--amber-bd:#fbbf24;
+  --green:#0f6c3a;--green-lt:#ecfdf5;--green-bd:#6ee7b7;
+  --red:#991b1b;--red-lt:#fef2f2;--red-bd:#fca5a5;
+  --violet:#5b21b6;--violet-lt:#f5f3ff;--violet-bd:#c4b5fd;
+  --teal:#0f766e;--teal-lt:#f0fdfa;--teal-bd:#5eead4;
+  --bg:#f0f2f5;--surface:#fff;--surf2:#f7f8fa;--surf3:#eef0f4;
+  --border:#dde1e8;--border2:#c8cdd8;
+  --ink:#111827;--ink2:#374151;--ink3:#6b7280;--ink4:#9ca3af;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.05);
+  --shadow-md:0 4px 16px rgba(0,0,0,.10),0 2px 6px rgba(0,0,0,.06);
+  --r:8px;--rsm:5px;--mono:'JetBrains Mono',monospace;--sans:'Outfit',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surf2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* ── HEADER ── */
+.site-header{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,var(--navy3) 100%);
+  padding:0 24px;height:58px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:300;box-shadow:0 2px 16px rgba(0,0,0,.3);
+}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-icon{width:36px;height:36px;background:var(--steel);border-radius:var(--rsm);display:flex;align-items:center;justify-content:center}
+.brand-icon svg{width:20px;height:20px;fill:#fff}
+.brand-text h1{font-size:.96rem;font-weight:700;color:#fff}
+.brand-text p{font-size:.63rem;color:#7fa8d4;letter-spacing:.07em;text-transform:uppercase}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.hbtn{height:32px;padding:0 13px;border:none;border-radius:var(--rsm);font-family:var(--sans);font-size:.75rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .18s;white-space:nowrap}
+.hbtn-primary{background:var(--steel);color:#fff}
+.hbtn-primary:hover{background:#1d4ed8;transform:translateY(-1px)}
+.hbtn-success{background:var(--green);color:#fff}
+.hbtn-success:hover{background:#065f46;transform:translateY(-1px)}
+.hbtn-ghost{background:rgba(255,255,255,.1);color:#c8d8eb;border:1px solid rgba(255,255,255,.15)}
+.hbtn-ghost:hover{background:rgba(255,255,255,.18);color:#fff}
+.hbtn-amber{background:var(--amber);color:#fff}
+.hbtn-amber:hover{background:#92400e;transform:translateY(-1px)}
+.hbtn svg{width:13px;height:13px;flex-shrink:0}
+.hdr-sep{width:1px;height:22px;background:rgba(255,255,255,.15)}
+
+/* ── PROJ STRIP ── */
+.proj-strip{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 24px}
+.proj-inner{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr) auto;gap:12px;align-items:end}
+.pf{display:flex;flex-direction:column;gap:3px}
+.pf label{font-size:.62rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em}
+.pf input{height:32px;padding:0 9px;border:1.5px solid var(--border);border-radius:var(--rsm);font-family:var(--sans);font-size:.81rem;color:var(--ink);background:var(--surf2);transition:border-color .18s}
+.pf input:focus{outline:none;border-color:var(--steel);background:#fff}
+
+/* ── JOB MANAGER BAR ── */
+.job-bar{background:var(--navy2);border-bottom:1px solid rgba(255,255,255,.08);padding:8px 24px}
+.job-bar-inner{max-width:1500px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.job-bar-label{font-size:.68rem;color:#7fa8d4;font-weight:600;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.job-select{height:30px;padding:0 10px;border:1px solid rgba(255,255,255,.2);border-radius:var(--rsm);background:rgba(255,255,255,.1);color:#fff;font-family:var(--sans);font-size:.78rem;cursor:pointer;min-width:200px}
+.job-select option{background:var(--navy);color:#fff}
+.job-name-input{height:30px;padding:0 10px;border:1px solid rgba(255,255,255,.2);border-radius:var(--rsm);background:rgba(255,255,255,.1);color:#fff;font-family:var(--sans);font-size:.78rem;min-width:180px}
+.job-name-input::placeholder{color:#7fa8d4}
+.job-name-input:focus{outline:none;border-color:var(--steel-bd)}
+.jbtn{height:30px;padding:0 12px;border:none;border-radius:var(--rsm);font-family:var(--sans);font-size:.73rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .18s;white-space:nowrap}
+.jbtn-save{background:var(--green);color:#fff}
+.jbtn-save:hover{background:#065f46}
+.jbtn-load{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.jbtn-load:hover{background:rgba(255,255,255,.25)}
+.jbtn-del{background:var(--red-lt);color:var(--red)}
+.jbtn-del:hover{background:var(--red);color:#fff}
+.jbtn-exp{background:var(--amber);color:#fff}
+.jbtn-exp:hover{background:#92400e}
+.jbtn svg{width:12px;height:12px}
+.job-status{font-size:.7rem;color:#7fa8d4;font-style:italic}
+
+/* ── TOP TABS ── */
+.top-tabs-bar{background:var(--surface);border-bottom:2px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:0;position:sticky;top:58px;z-index:200;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.top-tab{height:42px;padding:0 20px;border:none;background:none;font-family:var(--sans);font-size:.8rem;font-weight:600;color:var(--ink3);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-2px;transition:all .18s;display:flex;align-items:center;gap:7px}
+.top-tab.active{color:var(--steel);border-bottom-color:var(--steel)}
+.top-tab:hover:not(.active){color:var(--ink2)}
+.top-tab svg{width:14px;height:14px}
+.tab-badge{background:var(--steel);color:#fff;border-radius:10px;padding:1px 6px;font-size:.6rem;font-weight:700}
+
+/* ── MAIN ── */
+.main-content{max-width:1500px;margin:0 auto;padding:18px 22px 60px}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* ── ADD SET BAR ── */
+.add-set-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:var(--shadow)}
+.add-set-bar>span{font-size:.77rem;font-weight:600;color:var(--ink2);flex:1;min-width:70px}
+.add-set-btn{height:32px;padding:0 13px;border:none;border-radius:var(--rsm);font-family:var(--sans);font-size:.72rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .18s;letter-spacing:.02em}
+.s1b{background:var(--steel-lt);color:var(--steel);border:1.5px solid var(--steel-bd)}
+.s1b:hover{background:var(--steel);color:#fff;transform:translateY(-1px)}
+.s2b{background:var(--amber-lt);color:var(--amber);border:1.5px solid var(--amber-bd)}
+.s2b:hover{background:var(--amber);color:#fff;transform:translateY(-1px)}
+.s3b{background:var(--violet-lt);color:var(--violet);border:1.5px solid var(--violet-bd)}
+.s3b:hover{background:var(--violet);color:#fff;transform:translateY(-1px)}
+.add-set-btn svg{width:12px;height:12px}
+
+/* ── SET CARD ── */
+.set-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;animation:fadeUp .22s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.set-card-hdr{display:flex;align-items:center;gap:9px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.set-card-hdr.t1{background:linear-gradient(90deg,var(--steel-lt),var(--surf2))}
+.set-card-hdr.t2{background:linear-gradient(90deg,var(--amber-lt),var(--surf2))}
+.set-card-hdr.t3{background:linear-gradient(90deg,var(--violet-lt),var(--surf2))}
+.set-pill{font-size:.6rem;font-weight:800;padding:2px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.07em;flex-shrink:0}
+.sp1{background:var(--steel);color:#fff}.sp2{background:var(--amber);color:#fff}.sp3{background:var(--violet);color:#fff}
+.set-name-in{flex:1;background:transparent;border:none;font-family:var(--sans);font-size:.88rem;font-weight:700;color:var(--ink)}
+.set-name-in:focus{outline:none}
+.icon-btn{width:24px;height:24px;border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .18s;flex-shrink:0}
+.icon-btn svg{width:12px;height:12px}
+.cb{background:rgba(0,0,0,.07)}.cb svg{fill:var(--ink2);transition:transform .22s}.cb.closed svg{transform:rotate(-90deg)}
+.rb{background:var(--red-lt)}.rb svg{fill:var(--red)}.rb:hover{background:var(--red)}.rb:hover svg{fill:#fff}
+
+/* ── SET INNER TABS ── */
+.sit-bar{display:flex;border-bottom:1px solid var(--border);background:var(--surf2);padding:0 14px}
+.sit{height:36px;padding:0 14px;border:none;background:none;font-family:var(--sans);font-size:.74rem;font-weight:600;color:var(--ink3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .18s}
+.sit.active{color:var(--steel);border-bottom-color:var(--steel)}
+.sit:hover:not(.active){color:var(--ink2)}
+.set-pane{display:none;padding:14px}.set-pane.active{display:block}
+
+/* ── WIDTH ROWS ── */
+.width-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px;background:linear-gradient(90deg,var(--navy2),var(--navy3));border-radius:var(--rsm);padding:12px 14px}
+.wf{display:flex;flex-direction:column;gap:4px}
+.wf label{font-size:.63rem;font-weight:700;color:#7fa8d4;text-transform:uppercase;letter-spacing:.08em}
+.wf-row{display:flex;align-items:center;gap:7px}
+.wf input{height:32px;padding:0 9px;border:1.5px solid rgba(255,255,255,.2);border-radius:var(--rsm);font-family:var(--mono);font-size:.86rem;font-weight:600;color:#fff;background:rgba(255,255,255,.12);transition:border-color .18s;flex:1}
+.wf input:focus{outline:none;border-color:var(--steel-bd);background:rgba(255,255,255,.18)}
+.copy-w-btn{height:24px;padding:0 8px;border:1px solid rgba(255,255,255,.25);border-radius:var(--rsm);background:rgba(255,255,255,.1);color:#c8d8eb;font-size:.64rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .18s}
+.copy-w-btn:hover{background:rgba(255,255,255,.2);color:#fff}
+
+/* ── ELEMENT BLOCKS ── */
+.elem-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.elem-block{background:var(--surf2);border:1px solid var(--border);border-radius:var(--rsm);padding:11px}
+.elem-title{font-size:.67rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+.edot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.fld:last-child{margin-bottom:0}
+.fld label{font-size:.63rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.07em}
+.fld input,.fld select{height:32px;padding:0 9px;border:1.5px solid var(--border);border-radius:var(--rsm);font-family:var(--mono);font-size:.82rem;color:var(--ink);background:var(--surface);transition:border-color .18s;width:100%}
+.fld select{font-family:var(--sans);font-size:.78rem;cursor:pointer}
+.fld input:focus,.fld select:focus{outline:none;border-color:var(--steel);background:#fff}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ref-note{font-size:.67rem;color:var(--ink3);background:var(--surf3);border-radius:var(--rsm);padding:5px 8px;margin-top:4px;font-family:var(--mono)}
+
+/* ── REO PANEL ── */
+.reo-section{margin-bottom:13px}
+.reo-title{font-size:.67rem;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:var(--ink2);margin-bottom:9px;padding-bottom:5px;border-bottom:1.5px solid var(--border);display:flex;align-items:center;gap:7px}
+.reo-dot{width:9px;height:9px;border-radius:2px}
+.mat-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:10px}
+.mat-block{border:1.5px solid var(--border);border-radius:var(--rsm);padding:11px}
+.mb-bm{border-color:var(--steel-bd);background:linear-gradient(135deg,var(--steel-lt),var(--surface))}
+.mb-tm{border-color:var(--amber-bd);background:linear-gradient(135deg,var(--amber-lt),var(--surface))}
+.mat-title{font-size:.67rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.mt-bm{color:var(--steel)}.mt-tm{color:var(--amber)}
+.anote{background:var(--surf3);border:1px solid var(--border);border-radius:var(--rsm);padding:7px 10px;font-size:.68rem;color:var(--ink3);font-family:var(--mono);margin-top:7px;line-height:1.5}
+.anote strong{color:var(--ink2)}
+.auto-row{display:flex;align-items:center;gap:7px}
+.auto-row input{flex:1}
+.atag{font-family:var(--mono);font-size:.66rem;color:var(--green);background:var(--green-lt);border-radius:3px;padding:2px 5px;white-space:nowrap;border:1px solid var(--green-bd);flex-shrink:0}
+/* ± spacing stepper */
+.spc-row{display:flex;align-items:center;gap:0;width:100%}
+.spc-row input{flex:1;border-radius:0;border-left:none;border-right:none;text-align:center}
+.spc-btn{width:30px;height:32px;border:1.5px solid var(--border);background:var(--surf3);color:var(--ink2);font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;line-height:1}
+.spc-btn:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.spc-btn.minus{border-radius:var(--rsm) 0 0 var(--rsm)}
+.spc-btn.plus{border-radius:0 var(--rsm) var(--rsm) 0}
+/* cover info chip */
+.cover-chip{display:inline-flex;align-items:center;gap:4px;background:var(--surf3);border:1px solid var(--border);border-radius:3px;padding:3px 8px;font-family:var(--mono);font-size:.67rem;color:var(--ink3);margin-top:5px}
+.cover-chip span{color:var(--steel);font-weight:600}
+
+/* EB */
+.eb-row{display:flex;align-items:center;gap:10px;background:var(--surf3);border:1px solid var(--border);border-radius:var(--rsm);padding:9px 11px;margin-bottom:9px}
+.eb-row label{font-size:.74rem;font-weight:600;color:var(--ink2);cursor:pointer}
+.tog{position:relative;width:34px;height:18px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0;position:absolute}
+.tog-sl{position:absolute;inset:0;background:var(--border2);border-radius:18px;cursor:pointer;transition:background .2s}
+.tog-sl::before{content:'';position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;left:3px;top:3px;transition:transform .2s}
+.tog input:checked+.tog-sl{background:var(--violet)}
+.tog input:checked+.tog-sl::before{transform:translateX(16px)}
+.eb-det{display:none}.eb-det.on{display:block}
+
+/* copy reo */
+.copy-reo-btn{height:30px;padding:0 13px;border:none;border-radius:var(--rsm);font-family:var(--sans);font-size:.71rem;font-weight:600;background:var(--surf3);color:var(--ink2);border:1px solid var(--border2);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .18s;margin-bottom:11px}
+.copy-reo-btn:hover{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.copy-reo-btn svg{width:12px;height:12px}
+
+/* ══ BBS OUTPUT ══ */
+.bbs-wrapper{display:flex;flex-direction:column;gap:18px}
+.bbs-set-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.bbs-set-hdr{padding:10px 14px;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--border)}
+.bbs-set-hdr.t1{background:linear-gradient(90deg,var(--steel-lt),var(--surf2))}
+.bbs-set-hdr.t2{background:linear-gradient(90deg,var(--amber-lt),var(--surf2))}
+.bbs-set-hdr.t3{background:linear-gradient(90deg,var(--violet-lt),var(--surf2))}
+.bbs-set-title{font-size:.87rem;font-weight:700;color:var(--ink)}
+.bbs-elem-block{border-bottom:1px solid var(--border)}
+.bbs-elem-block:last-child{border-bottom:none}
+.bbs-elem-hdr{padding:7px 14px;background:var(--surf3);font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tbl-wrap{overflow-x:auto}
+table.bbs{width:100%;border-collapse:collapse;font-size:.77rem}
+table.bbs th{background:var(--navy);color:#c8d8eb;padding:8px 10px;text-align:left;font-size:.62rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+table.bbs th:first-child{width:34px;text-align:center}
+table.bbs td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle;line-height:1.4}
+table.bbs td:first-child{text-align:center;color:var(--ink4);font-family:var(--mono);font-size:.69rem}
+table.bbs tr:last-child td{border-bottom:none}
+table.bbs tr:hover td{background:var(--surf2)}
+table.bbs tfoot td{padding:8px 10px;background:var(--surf3);border-top:1.5px solid var(--border2);font-weight:700}
+.bm-mark{font-family:var(--mono);font-size:.7rem;font-weight:600;background:var(--navy);color:#e2efff;border-radius:3px;padding:2px 6px;white-space:nowrap}
+.dc{display:inline-block;font-family:var(--mono);font-size:.69rem;font-weight:700;border-radius:3px;padding:2px 6px}
+.dc.bm{background:var(--steel-lt);color:var(--steel)}
+.dc.tm{background:var(--amber-lt);color:var(--amber)}
+.dc.bd{background:#e0f2fe;color:#0369a1}
+.dc.td{background:#fce7f3;color:#9d174d}
+.dc.eb{background:var(--violet-lt);color:var(--violet)}
+.dc.cb{background:var(--teal-lt);color:var(--teal)}
+.ng{font-family:var(--mono);font-size:.83rem;font-weight:600;color:var(--green)}
+.ns{font-family:var(--mono);font-size:.83rem;font-weight:600;color:var(--steel)}
+.na{font-family:var(--mono);font-size:.83rem;font-weight:600;color:var(--amber)}
+.cut-main{font-family:var(--mono);font-size:.8rem;font-weight:600;color:var(--ink)}
+.cut-note{font-size:.65rem;color:var(--ink3);margin-top:2px}
+.remarks-cell{font-size:.7rem;color:var(--ink3);line-height:1.55;max-width:260px;min-width:160px}
+.remarks-cell br{display:block;margin-top:1px}
+/* partial TM toggle rows */
+.tm-partial-row{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,var(--amber-lt),var(--surf2));border:1px solid var(--amber-bd);border-radius:var(--rsm);padding:8px 12px;margin-bottom:7px}
+.tm-partial-row:last-child{margin-bottom:0}
+.tm-partial-info{display:flex;flex-direction:column;gap:2px}
+.tm-partial-label{font-size:.75rem;font-weight:600;color:var(--amber)}
+.tm-partial-note{font-family:var(--mono);font-size:.67rem;color:var(--ink3)}
+
+/* ── SUMMARY ── */
+.sum-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.sum-hdr{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.sum-hdr h3{font-size:.9rem;font-weight:700;color:#fff}
+.sum-hdr p{font-size:.67rem;color:#7fa8d4}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.sum-col{overflow-x:auto}
+.sum-col:first-child{border-right:1px solid var(--border)}
+.sum-col-title{padding:7px 13px;background:var(--surf3);font-size:.63rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);border-bottom:1px solid var(--border)}
+table.stbl{width:100%;border-collapse:collapse;font-size:.76rem}
+table.stbl th{padding:7px 10px;background:var(--surf2);text-align:left;font-size:.61rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--border2);white-space:nowrap}
+table.stbl td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+table.stbl tr:last-child td{border-bottom:none}
+table.stbl tfoot td{padding:8px 10px;font-weight:700;background:var(--surf3);border-top:1.5px solid var(--border2)}
+.grand-row td{background:var(--navy)!important;color:#fff!important;border-top:2px solid var(--navy3)!important}
+.grand-row .ng{color:#6ee7b7!important}
+
+/* ── JOB MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:var(--r);width:min(520px,95vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.modal-hdr{background:var(--navy);padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+.modal-hdr h2{font-size:.9rem;font-weight:700;color:#fff}
+.modal-close{width:26px;height:26px;border:none;background:rgba(255,255,255,.1);border-radius:50%;color:#fff;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:rgba(255,255,255,.2)}
+.modal-body{padding:16px;overflow-y:auto;flex:1}
+.job-list{display:flex;flex-direction:column;gap:8px}
+.job-item{background:var(--surf2);border:1px solid var(--border);border-radius:var(--rsm);padding:11px 13px;display:flex;align-items:center;gap:10px;transition:border-color .18s}
+.job-item:hover{border-color:var(--steel)}
+.job-item-info{flex:1}
+.job-item-name{font-weight:700;font-size:.84rem;color:var(--ink)}
+.job-item-meta{font-size:.68rem;color:var(--ink3);margin-top:2px;font-family:var(--mono)}
+.ji-btn{height:28px;padding:0 11px;border:none;border-radius:var(--rsm);font-family:var(--sans);font-size:.7rem;font-weight:600;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:5px}
+.ji-open{background:var(--steel-lt);color:var(--steel)}.ji-open:hover{background:var(--steel);color:#fff}
+.ji-del{background:var(--red-lt);color:var(--red)}.ji-del:hover{background:var(--red);color:#fff}
+.ji-btn svg{width:11px;height:11px}
+.modal-footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+
+/* ── EMPTY ── */
+.empty-state{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:56px 24px;text-align:center;box-shadow:var(--shadow)}
+.empty-state .ei{font-size:2.8rem;opacity:.22;margin-bottom:10px}
+.empty-state p{color:var(--ink3);font-size:.84rem;line-height:1.7}
+.empty-state strong{color:var(--ink2)}
+
+/* ── IMPORT INPUT ── */
+#importFileInput{display:none}
+
+/* PRINT */
+@media print{
+  body{background:#fff}
+  .site-header,.top-tabs-bar,.add-set-bar,.proj-strip .pf:last-child,
+  .hdr-right,.icon-btn,.copy-reo-btn,.add-set-btn,.job-bar,.modal-overlay{display:none!important}
+  .main-content{padding:4px}
+  .tab-panel{display:block!important}
+  .bbs-set-block,.sum-card{break-inside:avoid}
+  .sum-grid{grid-template-columns:1fr 1fr}
+  @page{margin:12mm;size:A4 landscape}
+}
+@media(max-width:1100px){.sum-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.proj-inner{grid-template-columns:1fr 1fr}.mat-grid{grid-template-columns:1fr}.elem-grid{grid-template-columns:1fr}.hdr-right .hbtn-ghost{display:none}.width-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="brand">
+    <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M3 18h18v2H3v-2zm1-6h16v5H4v-5zm2-4h12v3H6V8zm3-4h6v3H9V4z"/></svg></div>
+    <div class="brand-text">
+      <h1>Staircase BBS — Double Mat</h1>
+      <p>Multi-Set · Bar Bending Schedule</p>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <button class="hbtn hbtn-success" onclick="saveJob()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V7l-4-4zm-5 16a3 3 0 110-6 3 3 0 010 6zm3-10H5V5h10v4z"/></svg>
+      Save Job
+    </button>
+    <button class="hbtn hbtn-amber" onclick="openJobManager()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-2.18c.07-.44.18-.88.18-1a3 3 0 00-6 0c0 .12.11.56.18 1H10a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V8a2 2 0 00-2-2zm-7-1a1 1 0 112 0 1 1 0 01-2 0zm2 13l-4-4 1.41-1.41L15 15.17l4.59-4.58L21 12l-6 6z"/></svg>
+      Jobs
+    </button>
+    <div class="hdr-sep"></div>
+    <button class="hbtn hbtn-primary" onclick="showTab('bbs');generateBBS()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM12 18H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7v-2h10v2z"/></svg>
+      Generate BBS
+    </button>
+    <button class="hbtn" style="background:#1d6f42;color:#fff" onclick="exportExcel()" title="Download Excel (.xlsx)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      Excel
+    </button>
+    <button class="hbtn" style="background:#0369a1;color:#fff" onclick="exportCSV()" title="Download CSV">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM7 15h10v2H7zm0-4h10v2H7z"/></svg>
+      CSV
+    </button>
+    <button class="hbtn hbtn-ghost" onclick="window.print()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+      Print
+    </button>
+  </div>
+</header>
+
+<!-- PROJECT STRIP -->
+<div class="proj-strip">
+  <div class="proj-inner">
+    <div class="pf"><label>Project / Job Name</label><input type="text" id="projName" placeholder="e.g. Block A Staircase"></div>
+    <div class="pf"><label>Drawing Ref</label><input type="text" id="projRef" placeholder="STR-DWG-01"></div>
+    <div class="pf"><label>Prepared By</label><input type="text" id="projBy" placeholder="Engineer name"></div>
+    <div class="pf"><label>Date</label><input type="text" id="projDate"></div>
+    <button class="hbtn hbtn-primary" style="align-self:flex-end;white-space:nowrap" onclick="showTab('bbs');generateBBS()">
+      <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+      Generate BBS
+    </button>
+  </div>
+</div>
+
+<!-- TOP TABS -->
+<div class="top-tabs-bar">
+  <button class="top-tab active" onclick="showTab('builder')" id="tab-builder">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/></svg>
+    Sets Builder
+    <span class="tab-badge" id="sets-badge">0</span>
+  </button>
+  <button class="top-tab" onclick="showTab('bbs');generateBBS()" id="tab-bbs">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm4 18H6V4h7v5h5v12z"/></svg>
+    BBS Output
+  </button>
+</div>
+
+<!-- MAIN -->
+<div class="main-content">
+  <div class="tab-panel active" id="panel-builder">
+    <div class="add-set-bar">
+      <span>Add Set</span>
+      <button class="add-set-btn s1b" onclick="addSet(1)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13H13v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        Set 1 · BL + F1 + ML
+      </button>
+      <button class="add-set-btn s2b" onclick="addSet(2)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13H13v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        Set 2 · ML + F2 + TL
+      </button>
+      <button class="add-set-btn s3b" onclick="addSet(3)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13H13v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        Set 3 · ML + F2 + ML2
+      </button>
+    </div>
+    <div id="setsContainer"></div>
+  </div>
+  <div class="tab-panel" id="panel-bbs">
+    <div id="bbsOutput">
+      <div class="empty-state">
+        <div class="ei">🏗️</div>
+        <p>Add sets in the <strong>Sets Builder</strong> tab,<br>enter geometry &amp; reinforcement,<br>then click <strong>Generate BBS</strong>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JOB MANAGER MODAL -->
+<div class="modal-overlay" id="jobModal" onclick="if(event.target===this)closeJobManager()">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h2>📁 Saved Jobs</h2>
+      <button class="modal-close" onclick="closeJobManager()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="job-list" id="jobList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="ji-btn ji-open" onclick="document.getElementById('importFileInput').click()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg>
+        Import JSON
+      </button>
+      <button class="ji-btn" style="background:var(--surf3);color:var(--ink2)" onclick="exportAllJobs()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+        Export All
+      </button>
+    </div>
+  </div>
+</div>
+<input type="file" id="importFileInput" accept=".json" onchange="importJSON(event)">
+
+<script>
+/* ════════════════════════════════════════
+   CONSTANTS & STATE
+════════════════════════════════════════ */
+const SET_DEFS = {
+  1:{label:'Set 1',elements:['BL','F1','ML'], colors:['#2563a8','#1e88e5','#0d47a1']},
+  2:{label:'Set 2',elements:['ML','F2','TL'], colors:['#b45309','#f59e0b','#78350f']},
+  3:{label:'Set 3',elements:['ML','F2','ML2'],colors:['#5b21b6','#7c3aed','#3b0764']},
+};
+const ELEM_NAMES={BL:'Bottom Landing',F1:'Flight 1',ML:'Mid Landing',F2:'Flight 2',TL:'Top Landing',ML2:'Mid Landing 2'};
+const FLIGHTS=new Set(['F1','F2']);
+const DIA_LIST=[6,8,10,12,16,20,25,32];
+const HOOK=75;   // L-bent anchorage both ends (mm)
+
+let sets=[];
+let setCount={1:0,2:0,3:0};
+const STORAGE_KEY='stairBBS_jobs';
+
+/* ════════════════════════════════════════
+   TINY HELPERS
+════════════════════════════════════════ */
+const gv=id=>{const e=document.getElementById(id);return e?parseFloat(e.value)||0:0;};
+const gs=id=>{const e=document.getElementById(id);return e?e.value:'';};
+const sv=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v;};
+const uw=d=>(d*d)/162;
+const fmt=n=>Math.round(n).toLocaleString('en-IN');
+const fmtD=(n,d=3)=>(+n).toFixed(d);
+const nBars=(span,spc)=>(!span||!spc)?0:Math.floor(span/spc)+1;
+const diaOpts=sel=>DIA_LIST.map(d=>`<option value="${d}"${d===sel?' selected':''}>${d} mm</option>`).join('');
+
+function showTab(t){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.top-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`panel-${t}`).classList.add('active');
+  document.getElementById(`tab-${t}`).classList.add('active');
+}
+function updateBadge(){document.getElementById('sets-badge').textContent=sets.length;}
+
+/* ════════════════════════════════════════
+   ADD / REMOVE / TOGGLE SET
+════════════════════════════════════════ */
+function addSet(type){
+  setCount[type]++;
+  const cnt=setCount[type];
+  const def=SET_DEFS[type];
+  const id=`set_${Date.now()}`;
+  const label=`${def.label}${cnt>1?` (${cnt})`:''}`;
+  const code=`S${type}${cnt>1?cnt:''}`;
+  // snapshot source BEFORE pushing new set
+  const srcId = sets.length>0 ? sets[sets.length-1].id : null;
+  sets.push({id,type,label,code});
+  renderSet(id,type,label,code);
+  updateBadge();
+  // auto-copy all inputs from previous set after DOM is ready
+  if(srcId) setTimeout(()=>autoCopyFromSrc(srcId,id,type),80);
+}
+
+/* ── AUTO-COPY ALL INPUTS FROM SOURCE SET TO TARGET ── */
+function autoCopyFromSrc(srcId, tgtId, tgtType){
+  // ── REO fields ──
+  const reoFields=[
+    'bm_main_dia','bm_main_spc','bm_dist_dia','bm_dist_spc',
+    'tm_main_dia','tm_main_spc','tm_dist_dia','tm_dist_spc',
+    'eb_dia','eb_nos','eb_junc',
+    'cb_dia','cb_len','cb_density'
+  ];
+  reoFields.forEach(f=>{
+    const s=document.getElementById(`${srcId}_${f}`);
+    const t=document.getElementById(`${tgtId}_${f}`);
+    if(s&&t) t.value=s.value;
+  });
+
+  // EB toggle
+  const srcEB=document.getElementById(`${srcId}_eb_on`);
+  const tgtEB=document.getElementById(`${tgtId}_eb_on`);
+  if(srcEB&&tgtEB){tgtEB.checked=srcEB.checked;toggleEB(tgtId);}
+
+  // partial TM per flight (only for flights that exist in target set type)
+  SET_DEFS[tgtType].elements.filter(el=>FLIGHTS.has(el)).forEach(el=>{
+    // try to match same element name from source, fallback to first flight in source
+    const srcSet=sets.find(s=>s.id===srcId);
+    if(!srcSet) return;
+    const srcFlights=SET_DEFS[srcSet.type].elements.filter(e=>FLIGHTS.has(e));
+    // match by position (1st flight → 1st flight, 2nd → 2nd)
+    const tgtFlights=SET_DEFS[tgtType].elements.filter(e=>FLIGHTS.has(e));
+    const pos=tgtFlights.indexOf(el);
+    const srcEl=srcFlights[pos]||srcFlights[0];
+    if(!srcEl) return;
+    const srcChk=document.getElementById(`${srcId}_${srcEl}_tm_partial`);
+    const tgtChk=document.getElementById(`${tgtId}_${el}_tm_partial`);
+    if(srcChk&&tgtChk) tgtChk.checked=srcChk.checked;
+  });
+
+  // ── GEOMETRY — copy matching element lengths & widths by element name ──
+  const srcSet=sets.find(s=>s.id===srcId);
+  const tgtSet=sets.find(s=>s.id===tgtId);
+  if(srcSet&&tgtSet){
+    const srcElems=SET_DEFS[srcSet.type].elements;
+    const tgtElems=SET_DEFS[tgtSet.type].elements;
+    // copy width for matching element names
+    tgtElems.forEach(el=>{
+      const wTgt=document.getElementById(`${tgtId}_${el}_w`);
+      if(wTgt){
+        // try exact match first
+        const wSrc=document.getElementById(`${srcId}_${el}_w`);
+        if(wSrc) wTgt.value=wSrc.value;
+        else {
+          // fallback: copy first element width from source as global reference
+          const firstSrcW=document.getElementById(`${srcId}_${srcElems[0]}_w`);
+          if(firstSrcW) wTgt.value=firstSrcW.value;
+        }
+      }
+      // copy length for matching element names
+      const lenTgt=document.getElementById(`${tgtId}_${el}_len`);
+      if(lenTgt){
+        const lenSrc=document.getElementById(`${srcId}_${el}_len`);
+        if(lenSrc) lenTgt.value=lenSrc.value;
+        // if no match (e.g. TL not in Set 1), leave default
+      }
+      // copy waist thickness and steps for flights
+      if(FLIGHTS.has(el)){
+        const waistSrc=document.getElementById(`${srcId}_${el}_waistT`);
+        const waistTgt=document.getElementById(`${tgtId}_${el}_waistT`);
+        if(waistSrc&&waistTgt) waistTgt.value=waistSrc.value;
+        const stepsSrc=document.getElementById(`${srcId}_${el}_steps`);
+        const stepsTgt=document.getElementById(`${tgtId}_${el}_steps`);
+        if(stepsSrc&&stepsTgt) stepsTgt.value=stepsSrc.value;
+      }
+    });
+    // if new set has no exact width match for any element, use source global width
+    // (copy positionally: 1st→1st, 2nd→2nd, 3rd→3rd)
+    tgtElems.forEach((el,i)=>{
+      const wTgt=document.getElementById(`${tgtId}_${el}_w`);
+      if(wTgt&&(!wTgt.value||wTgt.value==='1200')){
+        const srcEl=srcElems[i]||srcElems[srcElems.length-1];
+        const wSrc=document.getElementById(`${srcId}_${srcEl}_w`);
+        if(wSrc) wTgt.value=wSrc.value;
+      }
+    });
+  }
+
+  autoCalcSet(tgtId);
+  showToast(`📋 Auto-copied from previous set — edit as needed`,'info');
+}
+
+function removeSet(id){
+  sets=sets.filter(s=>s.id!==id);
+  document.getElementById(id)?.remove();
+  updateBadge();
+}
+
+function toggleSet(id){
+  const b=document.getElementById(`sb_${id}`);
+  const btn=document.getElementById(`cb_${id}`);
+  const h=b.style.display==='none';
+  b.style.display=h?'':'none';
+  btn.classList.toggle('closed',!h);
+}
+
+function showSetTab(id,tab){
+  ['geo','reo'].forEach(t=>document.getElementById(`${t}_${id}`)?.classList.toggle('active',t===tab));
+  document.querySelectorAll(`#sb_${id} .sit`).forEach((b,i)=>b.classList.toggle('active',(i===0&&tab==='geo')||(i===1&&tab==='reo')));
+}
+
+/* ════════════════════════════════════════
+   RENDER SET CARD
+════════════════════════════════════════ */
+function renderSet(id,type,label,code){
+  const def=SET_DEFS[type];
+  const container=document.getElementById('setsContainer');
+  const div=document.createElement('div');
+  div.className='set-card';div.id=id;
+  div.innerHTML=`
+    <div class="set-card-hdr t${type}">
+      <span class="set-pill sp${type}">${def.label}</span>
+      <input class="set-name-in" type="text" value="${label}" id="lbl_${id}">
+      <button class="icon-btn cb" id="cb_${id}" onclick="toggleSet('${id}')">
+        <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn rb" onclick="removeSet('${id}')">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="set-body" id="sb_${id}">
+      <div class="sit-bar">
+        <button class="sit active" onclick="showSetTab('${id}','geo')">📐 Geometry</button>
+        <button class="sit" onclick="showSetTab('${id}','reo')">🔩 Reinforcement</button>
+      </div>
+      <div class="set-pane active" id="geo_${id}">${geoPanel(id,type,def)}</div>
+      <div class="set-pane" id="reo_${id}">${reoPanel(id)}</div>
+    </div>`;
+  container.appendChild(div);
+  // wire manual override detection for nos inputs
+  ['bm_main','bm_dist','tm_main','tm_dist'].forEach(k=>{
+    const el=document.getElementById(`${id}_${k}_nos`);
+    if(el) el.addEventListener('input',()=>el.dataset.manual='true');
+  });
+  // render partial TM toggles for each flight
+  renderTMFlightOpts(id);
+  // init auto-calc
+  setTimeout(()=>autoCalcSet(id),60);
+}
+
+/* ── GEOMETRY PANEL ── */
+function geoPanel(id,type,def){
+  const elems=def.elements;
+  let widthFields='';
+  elems.forEach((el,i)=>{
+    const isFlight=FLIGHTS.has(el);
+    const name=ELEM_NAMES[el];
+    widthFields+=`
+      <div class="wf">
+        <label>${name} Width</label>
+        <div class="wf-row">
+          <input type="number" id="${id}_${el}_w" value="1200" min="100" oninput="autoCalcSet('${id}')">
+          ${i>0?`<button class="copy-w-btn" onclick="copyWidth('${id}','${el}')">= prev</button>`:''}
+        </div>
+      </div>`;
+  });
+
+  let elemBlocks='';
+  elems.forEach((el,i)=>{
+    const isFlight=FLIGHTS.has(el);
+    const col=def.colors[i]||'#374151';
+    const name=ELEM_NAMES[el];
+    const eid=`${id}_${el}`;
+    if(isFlight){
+      elemBlocks+=`
+        <div class="elem-block">
+          <div class="elem-title" style="color:${col}">
+            <div class="edot" style="background:${col}"></div>${name}
+          </div>
+          <div class="fld"><label>Flight Length (mm) <span style="color:var(--green);font-size:.6rem">— inclined / hyp.</span></label>
+            <input type="number" id="${eid}_len" value="3500" min="100" oninput="autoCalcSet('${id}')">
+          </div>
+          <div class="fg2">
+            <div class="fld"><label>Waist Slab Thk (mm)</label>
+              <input type="number" id="${eid}_waistT" value="125" min="50">
+            </div>
+            <div class="fld"><label>No. of Steps <span style="color:var(--ink4);font-size:.6rem">ref only</span></label>
+              <input type="number" id="${eid}_steps" value="10" min="1">
+            </div>
+          </div>
+          <div class="ref-note" id="${eid}_ref">L = 3500 mm</div>
+        </div>`;
+    } else {
+      elemBlocks+=`
+        <div class="elem-block">
+          <div class="elem-title" style="color:${col}">
+            <div class="edot" style="background:${col}"></div>${name}
+          </div>
+          <div class="fld"><label>Length (mm)</label>
+            <input type="number" id="${eid}_len" value="1200" min="100" oninput="autoCalcSet('${id}')">
+          </div>
+        </div>`;
+    }
+  });
+
+  return `
+    <div class="width-grid">${widthFields}</div>
+    <div class="elem-grid">${elemBlocks}</div>`;
+}
+
+/* ── COPY WIDTH FROM PREV ELEMENT ── */
+function copyWidth(id,el){
+  const def=SET_DEFS[sets.find(s=>s.id===id)?.type];
+  if(!def) return;
+  const elems=def.elements;
+  const idx=elems.indexOf(el);
+  if(idx<=0) return;
+  const prevEl=elems[idx-1];
+  const prevW=gv(`${id}_${prevEl}_w`);
+  sv(`${id}_${el}_w`,prevW);
+  autoCalcSet(id);
+}
+
+/* ── AUTO-CALC (update ref notes + nos) ── */
+const COVER=25; // mm all sides
+
+function autoCalcSet(id){
+  const s=sets.find(x=>x.id===id);
+  if(!s) return;
+  const def=SET_DEFS[s.type];
+
+  // Main bar nos is based on width (same for all elements — use first element width as reference)
+  const firstEl=def.elements[0];
+  const refWidth=gv(`${id}_${firstEl}_w`);
+  const bmMainSpc=gv(`${id}_bm_main_spc`);
+  const tmMainSpc=gv(`${id}_tm_main_spc`);
+  // Main bar: (width - 2*cover) / spacing + 1
+  const mainBmNos = nBarsCov(refWidth, COVER, bmMainSpc);
+  const mainTmNos = nBarsCov(refWidth, COVER, tmMainSpc);
+  tryAutoNos(`${id}_bm_main_nos`, mainBmNos);
+  tryAutoNos(`${id}_tm_main_nos`, mainTmNos);
+  setAtag(`${id}_bm_main`, mainBmNos);
+  setAtag(`${id}_tm_main`, mainTmNos);
+
+  // Dist bar nos is per element — show aggregate in atag
+  const bmDistSpc=gv(`${id}_bm_dist_spc`);
+  const tmDistSpc=gv(`${id}_tm_dist_spc`);
+  let totalBmDistNos=0, totalTmDistNos=0;
+
+  def.elements.forEach(el=>{
+    const isFlight=FLIGHTS.has(el);
+    const eid=`${id}_${el}`;
+    const len=gv(`${eid}_len`);
+    const w=gv(`${id}_${el}_w`);
+
+    // update ref note for flights
+    if(isFlight){
+      const ref=document.getElementById(`${eid}_ref`);
+      if(ref) ref.textContent=`L = ${fmt(len)} mm  ·  W = ${fmt(w)} mm`;
+    }
+    totalBmDistNos += nBarsCov(len, COVER, bmDistSpc);
+    totalTmDistNos += nBarsCov(len, COVER, tmDistSpc);
+  });
+
+  tryAutoNos(`${id}_bm_dist_nos`, totalBmDistNos);
+  tryAutoNos(`${id}_tm_dist_nos`, totalTmDistNos);
+  setAtag(`${id}_bm_dist`, `${totalBmDistNos} total`);
+  setAtag(`${id}_tm_dist`, `${totalTmDistNos} total`);
+
+  // CB area note update
+  let totalAreaM2 = 0;
+  def.elements.forEach(el=>{
+    const len = gv(`${id}_${el}_len`);
+    const w   = gv(`${id}_${el}_w`);
+    totalAreaM2 += (len/1000)*(w/1000);
+  });
+  const density = gv(`${id}_cb_density`) || 2;
+  const cbNos   = Math.ceil(totalAreaM2) * density;
+  const cbNote  = document.getElementById(`${id}_cb_area_note`);
+  if(cbNote) cbNote.textContent =
+    `Area = ${totalAreaM2.toFixed(2)} m² → ⌈${totalAreaM2.toFixed(2)}⌉ × ${density} = ${cbNos} nos`;
+  // Update partial TM notes per flight
+  def.elements.forEach(el=>{
+    if(!FLIGHTS.has(el)) return;
+    const isPartial=document.getElementById(`${id}_${el}_tm_partial`)?.checked;
+    const noteEl=document.getElementById(`${id}_${el}_tm_note`);
+    if(!noteEl) return;
+    if(!isPartial){noteEl.textContent='full top mat — continuous';return;}
+    const elems=def.elements;
+    const idx=elems.indexOf(el);
+    const prevEl=idx>0?elems[idx-1]:null;
+    const nextEl=idx<elems.length-1?elems[idx+1]:null;
+    const fLen=gv(`${id}_${el}_len`);
+    const zone=Math.round(fLen/3);
+    const prevLen=prevEl?gv(`${id}_${prevEl}_len`):0;
+    const nextLen=nextEl?gv(`${id}_${nextEl}_len`):0;
+    const cutB=Math.round(prevLen+zone-2*COVER+1*HOOK);
+    const cutT=Math.round(zone+nextLen-2*COVER+1*HOOK);
+    noteEl.textContent=`partial L/3=${fmt(zone)}mm · TM-B cut=${fmt(cutB)}mm (1 hook) · TM-T cut=${fmt(cutT)}mm (1 hook)`;
+  });
+}
+
+// nos with cover: (span - 2*cover) / spacing + 1
+function nBarsCov(span, cover, spc){
+  if(!span||!spc) return 0;
+  const net = span - 2*cover;
+  if(net<=0) return 1;
+  return Math.floor(net/spc)+1;
+}
+
+function tryAutoNos(elId,count){
+  const el=document.getElementById(elId);
+  if(el && !el.dataset.manual) el.value=count||'';
+}
+function setAtag(prefix,count){
+  const el=document.getElementById(`${prefix}_atag`);
+  if(el) el.textContent=`auto: ${count}`;
+}
+
+/* ── SPACING STEPPER HELPER ── */
+function spcField(id, key, defaultVal){
+  return `<div class="fld">
+    <label>Spacing (mm c/c)</label>
+    <div class="spc-row">
+      <button class="spc-btn minus" type="button" onclick="stepSpc('${id}_${key}_spc',-25,'${id}')">−</button>
+      <input type="number" id="${id}_${key}_spc" value="${defaultVal}" min="25" step="25" oninput="autoCalcSet('${id}')">
+      <button class="spc-btn plus"  type="button" onclick="stepSpc('${id}_${key}_spc',+25,'${id}')">+</button>
+    </div>
+  </div>`;
+}
+function stepSpc(elId, delta, setId){
+  const el=document.getElementById(elId);
+  if(!el) return;
+  const cur=parseFloat(el.value)||25;
+  el.value=Math.max(25, cur+delta);
+  autoCalcSet(setId);
+}
+
+/* ── REINFORCEMENT PANEL ── */
+function reoPanel(id){
+  return `
+    ${sets.length>0?`
+    <button class="copy-reo-btn" onclick="copyReo('${id}')">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+      Re-copy reinforcement from first set
+    </button>`:''}
+    <div style="font-size:.68rem;color:var(--ink3);margin-bottom:10px;padding:6px 10px;background:var(--steel-lt);border-radius:var(--rsm);border:1px solid var(--steel-bd)">
+      💡 Reinforcement &amp; geometry were auto-copied from the previous set when this set was added. Edit only what differs.
+    </div>
+
+    <div class="reo-section">
+      <div class="reo-title"><div class="reo-dot" style="background:var(--steel)"></div>Bottom Mat (BM)
+        <span style="font-weight:400;font-size:.65rem;color:var(--ink3);text-transform:none">— continuous bar: BL + F1 + ML (or per set)</span>
+      </div>
+      <div class="mat-grid">
+        <div class="mat-block mb-bm">
+          <div class="mat-title mt-bm">⬛ BM — Main Bar (along length · continuous)</div>
+          <div class="fg2">
+            <div class="fld"><label>Dia (mm)</label><select id="${id}_bm_main_dia">${diaOpts(12)}</select></div>
+            ${spcField(id,'bm_main',150)}
+          </div>
+          <div class="fld"><label>No. of Bars
+            <span style="color:var(--green);font-size:.6rem">[auto = (W−50)÷spc + 1]</span></label>
+            <div class="auto-row">
+              <input type="number" id="${id}_bm_main_nos" placeholder="auto" min="1">
+              <span class="atag" id="${id}_bm_main_atag">auto</span>
+            </div>
+          </div>
+          <div class="anote">
+            <strong>Cut length</strong> = (BL+F1+ML) − 2×25 cover + 2×75 hook<br>
+            = Total span − <span style="color:var(--red)">50</span> + <span style="color:var(--green)">150</span> = Total span + 100 mm<br>
+            <strong>Nos</strong> = (width − 50) ÷ spacing + 1
+          </div>
+        </div>
+        <div class="mat-block mb-bm">
+          <div class="mat-title mt-bm">— BM — Dist Bar (along width · per element)</div>
+          <div class="fg2">
+            <div class="fld"><label>Dia (mm)</label><select id="${id}_bm_dist_dia">${diaOpts(8)}</select></div>
+            ${spcField(id,'bm_dist',200)}
+          </div>
+          <div class="fld"><label>No. of Bars
+            <span style="color:var(--green);font-size:.6rem">[auto = (L−50)÷spc + 1 per elem]</span></label>
+            <div class="auto-row">
+              <input type="number" id="${id}_bm_dist_nos" placeholder="auto" min="1">
+              <span class="atag" id="${id}_bm_dist_atag">auto</span>
+            </div>
+          </div>
+          <div class="anote">
+            <strong>Cut length</strong> = width − 2×25 cover = width − 50 mm<br>
+            <strong>Nos</strong> = (elem length − 50) ÷ spacing + 1 (per element separately)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="reo-section">
+      <div class="reo-title"><div class="reo-dot" style="background:var(--amber)"></div>Top Mat (TM)
+        <span style="font-weight:400;font-size:.65rem;color:var(--ink3);text-transform:none">— full span or partial (L/3 each flight end)</span>
+      </div>
+      <div class="mat-grid">
+        <div class="mat-block mb-tm">
+          <div class="mat-title mt-tm">⬛ TM — Main Bar (along length)</div>
+          <div class="fg2">
+            <div class="fld"><label>Dia (mm)</label><select id="${id}_tm_main_dia">${diaOpts(12)}</select></div>
+            ${spcField(id,'tm_main',150)}
+          </div>
+          <div class="fld"><label>No. of Bars
+            <span style="color:var(--green);font-size:.6rem">[auto = (W−50)÷spc + 1]</span></label>
+            <div class="auto-row">
+              <input type="number" id="${id}_tm_main_nos" placeholder="auto" min="1">
+              <span class="atag" id="${id}_tm_main_atag">auto</span>
+            </div>
+          </div>
+          <div class="anote">
+            <strong>Full TM:</strong> cut = total span − 50 + 150 hooks<br>
+            <strong>Partial TM:</strong> two bars per flight — TM-B = landing + L/3, TM-T = L/3 + landing<br>
+            <strong>Nos</strong> = (width − 50) ÷ spacing + 1 (same for full or partial)
+          </div>
+        </div>
+        <div class="mat-block mb-tm">
+          <div class="mat-title mt-tm">— TM — Dist Bar (along width · per element)</div>
+          <div class="fg2">
+            <div class="fld"><label>Dia (mm)</label><select id="${id}_tm_dist_dia">${diaOpts(8)}</select></div>
+            ${spcField(id,'tm_dist',200)}
+          </div>
+          <div class="fld"><label>No. of Bars
+            <span style="color:var(--green);font-size:.6rem">[auto per element/zone]</span></label>
+            <div class="auto-row">
+              <input type="number" id="${id}_tm_dist_nos" placeholder="auto" min="1">
+              <span class="atag" id="${id}_tm_dist_atag">auto</span>
+            </div>
+          </div>
+          <div class="anote">
+            <strong>Cut length</strong> = width − 50 mm (straight, no hook)<br>
+            <strong>Full TM:</strong> nos = (elem length − 50) ÷ spc + 1<br>
+            <strong>Partial TM:</strong> nos = combined zones (L/3−50)÷spc+1 × 2
+          </div>
+        </div>
+      </div>
+      <!-- Per-flight partial TM toggles — rendered dynamically based on set type -->
+      <div id="${id}_tm_flight_opts" style="margin-top:10px"></div>
+    </div>
+
+    <div class="reo-section">
+      <div class="reo-title"><div class="reo-dot" style="background:var(--violet)"></div>Extra Bar at Junctions (EB) — Optional</div>
+      <div class="eb-row">
+        <label class="tog"><input type="checkbox" id="${id}_eb_on" onchange="toggleEB('${id}')"><span class="tog-sl"></span></label>
+        <label for="${id}_eb_on">Include EB bars at flight-to-landing junctions (L/3 of flight length)</label>
+      </div>
+      <div class="eb-det" id="${id}_eb_det">
+        <div class="fg3">
+          <div class="fld"><label>Dia (mm)</label><select id="${id}_eb_dia">${diaOpts(12)}</select></div>
+          <div class="fld"><label>Nos / Junction</label><input type="number" id="${id}_eb_nos" value="2" min="1"></div>
+          <div class="fld"><label>No. of Junctions</label><input type="number" id="${id}_eb_junc" value="2" min="1"></div>
+        </div>
+        <div class="anote">Cut Length = Flight Length ÷ 3 (per flight element, no cover deduction)</div>
+      </div>
+    </div>
+
+    <div class="reo-section">
+      <div class="reo-title">
+        <div class="reo-dot" style="background:var(--teal)"></div>
+        Chair Bar (CB)
+        <span style="font-weight:400;font-size:.65rem;color:var(--ink3);text-transform:none">— spacer between top &amp; bottom mat</span>
+      </div>
+      <div class="mat-block" style="border-color:var(--teal-bd);background:linear-gradient(135deg,var(--teal-lt),var(--surface))">
+        <div class="fg3">
+          <div class="fld">
+            <label>Dia (mm)</label>
+            <select id="${id}_cb_dia">${diaOpts(12)}</select>
+          </div>
+          <div class="fld">
+            <label>Length (mm)</label>
+            <input type="number" id="${id}_cb_len" value="1000" min="100" step="50">
+          </div>
+          <div class="fld">
+            <label>Density (nos / m²)</label>
+            <input type="number" id="${id}_cb_density" value="2" min="1" step="1" oninput="autoCalcSet('${id}')">
+          </div>
+        </div>
+        <div class="anote" id="${id}_cb_info" style="margin-top:8px">
+          <strong>Nos</strong> = ⌈Total set area (m²)⌉ × density<br>
+          Total area = Σ (element length × element width)<br>
+          <span id="${id}_cb_area_note" style="color:var(--teal)">— enter geometry to see area</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+function toggleEB(id){
+  document.getElementById(`${id}_eb_det`)?.classList.toggle('on', document.getElementById(`${id}_eb_on`)?.checked);
+}
+
+/* ── RENDER PER-FLIGHT PARTIAL TM TOGGLES ── */
+function renderTMFlightOpts(id){
+  const s=sets.find(x=>x.id===id); if(!s) return;
+  const def=SET_DEFS[s.type];
+  const container=document.getElementById(`${id}_tm_flight_opts`);
+  if(!container) return;
+  const flights=def.elements.filter(el=>FLIGHTS.has(el));
+  if(!flights.length){container.innerHTML='';return;}
+  container.innerHTML=flights.map(el=>`
+    <div class="tm-partial-row" id="${id}_${el}_partial_row">
+      <label class="tog">
+        <input type="checkbox" id="${id}_${el}_tm_partial"
+          onchange="autoCalcSet('${id}')">
+        <span class="tog-sl" style="background:var(--amber-bd)"></span>
+      </label>
+      <div class="tm-partial-info">
+        <span class="tm-partial-label">${ELEM_NAMES[el]} — Partial Top Mat (L/3 each end)</span>
+        <span class="tm-partial-note" id="${id}_${el}_tm_note">full top mat</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ── COPY REO ── */
+function copyReo(targetId){
+  const srcId=sets[0]?.id;
+  if(!srcId||srcId===targetId) return;
+  ['bm_main_dia','bm_main_spc','bm_dist_dia','bm_dist_spc','tm_main_dia','tm_main_spc','tm_dist_dia','tm_dist_spc','eb_dia','eb_nos','eb_junc','cb_dia','cb_len','cb_density'].forEach(f=>{
+    const s=document.getElementById(`${srcId}_${f}`);
+    const t=document.getElementById(`${targetId}_${f}`);
+    if(s&&t) t.value=s.value;
+  });
+  const srcEB=document.getElementById(`${srcId}_eb_on`);
+  const tgtEB=document.getElementById(`${targetId}_eb_on`);
+  if(srcEB&&tgtEB){tgtEB.checked=srcEB.checked;toggleEB(targetId);}
+  // copy partial TM state per flight (only if same set type)
+  const srcSet=sets.find(s=>s.id===srcId);
+  const tgtSet=sets.find(s=>s.id===targetId);
+  if(srcSet&&tgtSet&&srcSet.type===tgtSet.type){
+    SET_DEFS[srcSet.type].elements.filter(el=>FLIGHTS.has(el)).forEach(el=>{
+      const src=document.getElementById(`${srcId}_${el}_tm_partial`);
+      const tgt=document.getElementById(`${targetId}_${el}_tm_partial`);
+      if(src&&tgt) tgt.checked=src.checked;
+    });
+  }
+  autoCalcSet(targetId);
+  // feedback
+  const btn=document.querySelector(`#reo_${targetId} .copy-reo-btn`);
+  if(btn){const orig=btn.innerHTML;btn.textContent='✓ Copied!';btn.style.color='var(--green)';setTimeout(()=>{btn.innerHTML=orig;btn.style.color='';},1800);}
+}
+
+/* ════════════════════════════════════════
+   GENERATE BBS
+════════════════════════════════════════ */
+function generateBBS(){
+  const out=document.getElementById('bbsOutput');
+  if(!sets.length){
+    out.innerHTML=`<div class="empty-state"><div class="ei">⚠️</div><p>No sets added yet.<br>Go to <strong>Sets Builder</strong> and add at least one set.</p></div>`;
+    return;
+  }
+  let html='';
+  let allRows=[];
+  let serial=1;
+
+  sets.forEach(s=>{
+    const {id,type,label,code}=s;
+    const def=SET_DEFS[type];
+    const setName=gs(`lbl_${id}`)||label;
+
+    // Total span = sum of all element lengths
+    let totalSpan=0;
+    def.elements.forEach(el=>{ totalSpan+=gv(`${id}_${el}_len`); });
+    const firstW=gv(`${id}_${def.elements[0]}_w`);
+
+    // Build ALL rows for this set in order: BM-main, TM-main, BM-dist (merged), TM-dist (merged), EB
+    const setRows = buildSetRows(id, code, def, totalSpan, firstW);
+    allRows.push(...setRows);
+
+    // Render single table
+    const tableHTML = buildSetTable(setRows, serial);
+    serial += setRows.length;
+
+    html+=`
+      <div class="bbs-set-block">
+        <div class="bbs-set-hdr t${type}">
+          <span class="set-pill sp${type}">${def.label}</span>
+          <span class="bbs-set-title">${setName}</span>
+          <span style="font-size:.69rem;color:var(--ink3);font-family:var(--mono);margin-left:auto">
+            Span: ${fmt(totalSpan)} mm &nbsp;·&nbsp; W: ${fmt(firstW)} mm
+          </span>
+        </div>
+        ${tableHTML}
+      </div>`;
+  });
+
+  html+=buildSummaryHTML(allRows);
+  out.innerHTML=html;
+}
+
+/* ════════════════════════════════════════
+   BUILD ALL ROWS FOR ONE SET
+   Order: BM-main · TM rows · BM-dist · TM-dist · EB · CB
+════════════════════════════════════════ */
+function buildSetRows(id, setCode, def, totalSpan, firstW){
+  const rows=[];
+  const elems=def.elements;
+
+  /* ── 1. BM MAIN — always continuous full span ── */
+  {
+    const dia = gv(`${id}_bm_main_dia`);
+    const spc = gv(`${id}_bm_main_spc`);
+    const nosEl = document.getElementById(`${id}_bm_main_nos`);
+    const nos = (nosEl&&nosEl.value&&nosEl.dataset.manual)
+      ? parseFloat(nosEl.value) : nBarsCov(firstW,COVER,spc);
+    const cutLen = Math.round(totalSpan - 2*COVER + 2*HOOK);
+    const unitW = uw(dia);
+    rows.push({
+      barMark:`ST-${dia}-BM-${setCode}`,
+      barClass:'bm', dia, cutLen, nos, unitWt:unitW,
+      totalWt:(cutLen/1000)*unitW*nos,
+      remarks:`BM continuous bar: full set span.\nSpan ${fmt(totalSpan)} − 2×${COVER} cover + 2×${HOOK} hooks = ${fmt(cutLen)} mm.\nNos = (${fmt(firstW)}−50)÷${spc}+1 = ${nos}`
+    });
+  }
+
+  /* ── 2. TM MAIN — per flight: full or partial; landings always part of continuous ── */
+  // Determine if ANY flight is partial
+  const flightPartial={};
+  elems.forEach(el=>{
+    if(FLIGHTS.has(el))
+      flightPartial[el]=!!document.getElementById(`${id}_${el}_tm_partial`)?.checked;
+  });
+  const anyPartial=Object.values(flightPartial).some(Boolean);
+
+  if(!anyPartial){
+    // Full continuous TM — same as BM
+    const dia = gv(`${id}_tm_main_dia`);
+    const spc = gv(`${id}_tm_main_spc`);
+    const nosEl = document.getElementById(`${id}_tm_main_nos`);
+    const nos = (nosEl&&nosEl.value&&nosEl.dataset.manual)
+      ? parseFloat(nosEl.value) : nBarsCov(firstW,COVER,spc);
+    const cutLen = Math.round(totalSpan - 2*COVER + 2*HOOK);
+    const unitW = uw(dia);
+    rows.push({
+      barMark:`ST-${dia}-TM-${setCode}`,
+      barClass:'tm', dia, cutLen, nos, unitWt:unitW,
+      totalWt:(cutLen/1000)*unitW*nos,
+      remarks:`TM continuous bar: full set span.\nSpan ${fmt(totalSpan)} − 50 cover + 150 hooks = ${fmt(cutLen)} mm.\nNos = (${fmt(firstW)}−50)÷${spc}+1 = ${nos}`
+    });
+  } else {
+    // Mixed — process element by element, combining contiguous full-TM stretches
+    // For each flight: if partial → emit TM-B and TM-T; else accumulate into span
+    const dia = gv(`${id}_tm_main_dia`);
+    const spc = gv(`${id}_tm_main_spc`);
+    const nosEl = document.getElementById(`${id}_tm_main_nos`);
+    const nos = (nosEl&&nosEl.value&&nosEl.dataset.manual)
+      ? parseFloat(nosEl.value) : nBarsCov(firstW,COVER,spc);
+    const unitW = uw(dia);
+
+    // Build segments: groups of consecutive non-partial elements
+    // For partial flights: emit TM-B and TM-T with adjacent landing lengths
+    // Landings adjacent to partial flights are absorbed into TM-B/TM-T — skip them standalone
+
+    // Pre-compute which elements are absorbed by a partial flight neighbour
+    const absorbedByPartial=new Set();
+    elems.forEach((el,idx)=>{
+      if(FLIGHTS.has(el)&&flightPartial[el]){
+        // prev landing absorbed into TM-B
+        if(idx>0 && !FLIGHTS.has(elems[idx-1])) absorbedByPartial.add(elems[idx-1]);
+        // next landing absorbed into TM-T
+        if(idx<elems.length-1 && !FLIGHTS.has(elems[idx+1])) absorbedByPartial.add(elems[idx+1]);
+      }
+    });
+
+    let i=0;
+    while(i<elems.length){
+      const el=elems[i];
+      if(FLIGHTS.has(el) && flightPartial[el]){
+        // Partial flight — emit two bars
+        const fLen = gv(`${id}_${el}_len`);
+        const zone = Math.round(fLen/3);
+        const prevEl = i>0 ? elems[i-1] : null;
+        const nextEl = i<elems.length-1 ? elems[i+1] : null;
+        const prevLen = prevEl ? gv(`${id}_${prevEl}_len`) : 0;
+        const nextLen = nextEl ? gv(`${id}_${nextEl}_len`) : 0;
+
+        // TM-B: prev landing + L/3 of flight
+        // Hook only at the dead end (outer beam end of landing), NOT at the L/3 internal cut
+        const cutB = Math.round(prevLen + zone - 2*COVER + 1*HOOK);
+        rows.push({
+          barMark:`ST-${dia}-TM-B-${el}-${setCode}`,
+          barClass:'tm', dia, cutLen:cutB, nos, unitWt:unitW,
+          totalWt:(cutB/1000)*unitW*nos,
+          remarks:`Partial TM — bottom-end zone of ${ELEM_NAMES[el]}.\n${prevEl?ELEM_NAMES[prevEl]+' ('+fmt(prevLen)+'mm)':''} + L/3 (${fmt(zone)}mm) − 2×${COVER} cover + 1×${HOOK} hook (dead end only) = ${fmt(cutB)} mm.\nNos = (${fmt(firstW)}−50)÷${spc}+1 = ${nos}`
+        });
+
+        // TM-T: L/3 of flight + next landing
+        // Hook only at the dead end (outer beam end of landing), NOT at the L/3 internal cut
+        const cutT = Math.round(zone + nextLen - 2*COVER + 1*HOOK);
+        rows.push({
+          barMark:`ST-${dia}-TM-T-${el}-${setCode}`,
+          barClass:'tm', dia, cutLen:cutT, nos, unitWt:unitW,
+          totalWt:(cutT/1000)*unitW*nos,
+          remarks:`Partial TM — top-end zone of ${ELEM_NAMES[el]}.\nL/3 (${fmt(zone)}mm) + ${nextEl?ELEM_NAMES[nextEl]+' ('+fmt(nextLen)+'mm)':''} − 2×${COVER} cover + 1×${HOOK} hook (dead end only) = ${fmt(cutT)} mm.\nNos = (${fmt(firstW)}−50)÷${spc}+1 = ${nos}\n⚠ Middle L/3 (${fmt(zone)} mm) has NO top steel.`
+        });
+        i++;
+      } else if(absorbedByPartial.has(el)){
+        // This landing is already included in an adjacent partial flight's TM-B or TM-T — skip it
+        i++;
+      } else {
+        // Non-partial, non-absorbed — accumulate consecutive such elements into one bar
+        let spanAcc=0;
+        const group=[];
+        while(i<elems.length
+              && !(FLIGHTS.has(elems[i])&&flightPartial[elems[i]])
+              && !absorbedByPartial.has(elems[i])){
+          spanAcc+=gv(`${id}_${elems[i]}_len`);
+          group.push(elems[i]);
+          i++;
+        }
+        if(!group.length) { i++; continue; }
+        const cutLen=Math.round(spanAcc-2*COVER+2*HOOK);
+        const groupLabel=group.map(e=>ELEM_NAMES[e]).join('+');
+        rows.push({
+          barMark:`ST-${dia}-TM-${group.join('')}-${setCode}`,
+          barClass:'tm', dia, cutLen, nos, unitWt:unitW,
+          totalWt:(cutLen/1000)*unitW*nos,
+          remarks:`TM continuous across: ${groupLabel}.\nSpan ${fmt(spanAcc)} − ${2*COVER} cover + ${2*HOOK} hooks = ${fmt(cutLen)} mm.\nNos = (${fmt(firstW)}−50)÷${spc}+1 = ${nos}`
+        });
+      }
+    }
+  }
+
+  /* ── 3. DIST BARS — BM dist always full; TM dist respects partial zones ── */
+  const distMats=[
+    {mk:'bm', distType:'BD', cls:'bd', partial:false},
+    {mk:'tm', distType:'TD', cls:'td', partial:true},
+  ];
+  distMats.forEach(({mk,distType,cls,partial})=>{
+    const dia = gv(`${id}_${mk}_dist_dia`);
+    const spc = gv(`${id}_${mk}_dist_spc`);
+    const buckets={}; // key = cutLen
+
+    elems.forEach(el=>{
+      const isFlight=FLIGHTS.has(el);
+      const len = gv(`${id}_${el}_len`);
+      const w   = gv(`${id}_${el}_w`);
+      const cut = Math.round(w - 2*COVER);
+      let nos=0;
+
+      if(partial && isFlight && flightPartial[el]){
+        // TM dist only covers two L/3 zones
+        const zone=Math.round(len/3);
+        // nos for each zone: (zone−50)÷spc+1, two zones combined
+        const nosPerZone=nBarsCov(zone,COVER,spc);
+        nos=nosPerZone*2;
+      } else {
+        nos=nBarsCov(len,COVER,spc);
+      }
+
+      if(nos<=0) return;
+      if(!buckets[cut]) buckets[cut]={cutLen:cut,totalNos:0,elems:[],widths:new Set()};
+      buckets[cut].totalNos+=nos;
+      buckets[cut].elems.push(`${ELEM_NAMES[el]} (${fmt(len)}mm→${nos} bars${partial&&isFlight&&flightPartial[el]?' partial':''})`);
+      buckets[cut].widths.add(fmt(w));
+    });
+
+    Object.values(buckets).sort((a,b)=>a.cutLen-b.cutLen).forEach(b=>{
+      const unitW=uw(dia);
+      const wList=[...b.widths].join(', ');
+      rows.push({
+        barMark:`ST-${dia}-${distType}-${setCode}`,
+        barClass:cls, dia,
+        cutLen:b.cutLen, nos:b.totalNos, unitWt:unitW,
+        totalWt:(b.cutLen/1000)*unitW*b.totalNos,
+        remarks:`Dist bar, straight cut.\nWidth(s) ${wList} − 2×${COVER} = ${fmt(b.cutLen)} mm.\nNos: ${b.elems.join(' | ')}.\nTotal = ${b.totalNos}`
+      });
+    });
+  });
+
+  /* ── 3. EB (flights only, if enabled) ── */
+  const ebOn = document.getElementById(`${id}_eb_on`)?.checked;
+  if(ebOn){
+    def.elements.forEach(el=>{
+      if(!FLIGHTS.has(el)) return;
+      const len = gv(`${id}_${el}_len`);
+      const dia = gv(`${id}_eb_dia`);
+      const nos = gv(`${id}_eb_nos`) * gv(`${id}_eb_junc`);
+      const cutLen = Math.round(len/3);
+      const unitW = uw(dia);
+      rows.push({
+        barMark:`ST-${dia}-EB-${el}-${setCode}`,
+        barClass:'eb', dia, cutLen,
+        nos, unitWt:unitW,
+        totalWt:(cutLen/1000)*unitW*nos,
+        remarks:`Extra bar at junctions of ${ELEM_NAMES[el]}.\nCut = flight length ÷ 3 = ${fmt(len)} ÷ 3 = ${fmt(cutLen)} mm.\nNos = ${gv(`${id}_eb_nos`)} per junction × ${gv(`${id}_eb_junc`)} junctions = ${nos}`
+      });
+    });
+  }
+
+  /* ── 4. CHAIR BAR (CB) — one row per set ── */
+  {
+    const cbDia     = gv(`${id}_cb_dia`)     || 12;
+    const cbLen     = gv(`${id}_cb_len`)     || 1000;
+    const cbDensity = gv(`${id}_cb_density`) || 2;
+    // Total area = sum of (length × width) for all elements
+    let totalAreaM2 = 0;
+    def.elements.forEach(el=>{
+      totalAreaM2 += (gv(`${id}_${el}_len`)/1000) * (gv(`${id}_${el}_w`)/1000);
+    });
+    const cbNos  = Math.ceil(totalAreaM2) * cbDensity;
+    const cbUw   = uw(cbDia);
+    const cbWt   = (cbLen/1000) * cbUw * cbNos;
+    rows.push({
+      barMark:`ST-${cbDia}-CB-${setCode}`,
+      barClass:'cb', dia:cbDia,
+      cutLen:cbLen,
+      nos:cbNos,
+      unitWt:cbUw,
+      totalWt:cbWt,
+      remarks:`Chair / spacer bar between top & bottom mat.\nTotal set area = ${totalAreaM2.toFixed(2)} m² → ⌈${totalAreaM2.toFixed(2)}⌉ × ${cbDensity} nos/m² = ${cbNos} nos.\nCut = ${fmt(cbLen)} mm (fixed).`
+    });
+  }
+
+  return rows;
+}
+
+/* ════════════════════════════════════════
+   SINGLE BBS TABLE PER SET
+════════════════════════════════════════ */
+function buildSetTable(rows, startSerial){
+  if(!rows.length) return '<p style="padding:14px;color:var(--ink3)">No bar data.</p>';
+  let body=''; let tot=0; let sn=startSerial;
+  rows.forEach(r=>{
+    tot += r.totalWt;
+    // Remarks: newlines → <br>
+    const remarkHtml = (r.remarks||'').replace(/\n/g,'<br>');
+    body+=`<tr>
+      <td>${sn++}</td>
+      <td><span class="bm-mark">${r.barMark}</span></td>
+      <td><span class="dc ${r.barClass}">Ø${r.dia}</span></td>
+      <td><span class="cut-main">${fmt(r.cutLen)} mm</span></td>
+      <td><span class="ns">${r.nos}</span></td>
+      <td><span class="na">${fmtD(r.unitWt,4)}</span></td>
+      <td><span class="ng">${fmtD(r.totalWt,3)}</span></td>
+      <td class="remarks-cell">${remarkHtml}</td>
+    </tr>`;
+  });
+  return `<div class="tbl-wrap"><table class="bbs">
+    <thead><tr>
+      <th>S.No</th><th>Bar Mark</th><th>Dia</th><th>Cut Length</th>
+      <th>No. Bars</th><th>Unit Wt<br>(kg/m)</th><th>Total Wt<br>(kg)</th>
+      <th>Remarks</th>
+    </tr></thead>
+    <tbody>${body}</tbody>
+    <tfoot><tr>
+      <td colspan="7" style="text-align:right;color:var(--ink2);font-weight:700">Set Total Weight →</td>
+      <td><span class="ng" style="font-weight:700">${fmtD(tot,3)} kg</span></td>
+    </tr></tfoot>
+  </table></div>`;
+}
+
+/* ── SUMMARY ── */
+function buildSummaryHTML(allRows){
+  if(!allRows.length) return '';
+  // Table 1: by set-code → dia
+  const bySet={};
+  allRows.forEach(r=>{
+    const sc=r.barMark.split('-').pop();
+    if(!bySet[sc]) bySet[sc]={rows:[]};
+    bySet[sc].rows.push(r);
+  });
+  let t1='';let gt1=0;let sn1=1;
+  Object.entries(bySet).forEach(([sc,s])=>{
+    const byD={};
+    s.rows.forEach(r=>{if(!byD[r.dia])byD[r.dia]={len:0,wt:0,cls:r.barClass};byD[r.dia].len+=r.cutLen*r.nos;byD[r.dia].wt+=r.totalWt;});
+    let secTot=0;
+    Object.entries(byD).sort((a,b)=>+a[0]-+b[0]).forEach(([dia,d])=>{
+      t1+=`<tr><td>${sn1++}</td><td style="font-weight:700;font-size:.76rem">${sc}</td><td><span class="dc ${d.cls}">Ø${dia}</span></td><td style="font-family:var(--mono)">${fmt(d.len)}</td><td style="font-family:var(--mono)">${fmtD(uw(+dia),4)}</td><td><span class="ng">${fmtD(d.wt,3)}</span></td></tr>`;
+      secTot+=d.wt;gt1+=d.wt;
+    });
+    t1+=`<tr style="background:var(--surf3)"><td colspan="5" style="text-align:right;font-weight:700;font-size:.73rem;color:var(--ink2)">Sub-total ${sc} →</td><td><span class="ng" style="font-weight:700">${fmtD(secTot,3)} kg</span></td></tr>`;
+  });
+  // Table 2: dia-wise
+  const byD={};
+  allRows.forEach(r=>{if(!byD[r.dia])byD[r.dia]={len:0,wt:0,nos:0,cls:r.barClass};byD[r.dia].len+=r.cutLen*r.nos;byD[r.dia].wt+=r.totalWt;byD[r.dia].nos+=r.nos;});
+  let t2='';let gt2=0;let sn2=1;
+  Object.entries(byD).sort((a,b)=>+a[0]-+b[0]).forEach(([dia,d])=>{
+    t2+=`<tr><td>${sn2++}</td><td><span class="dc ${d.cls}">Ø${dia}</span></td><td style="font-family:var(--mono)">${d.nos}</td><td style="font-family:var(--mono)">${fmt(d.len)}</td><td style="font-family:var(--mono)">${fmtD(uw(+dia),4)}</td><td><span class="ng">${fmtD(d.wt,3)}</span></td></tr>`;
+    gt2+=d.wt;
+  });
+  const proj=gs('projName')||'—',ref=gs('projRef')||'—',by=gs('projBy')||'—',date=gs('projDate')||'—';
+  return `
+    <div class="sum-card">
+      <div class="sum-hdr">
+        <div><h3>BBS Summary</h3><p>${proj} · Ref: ${ref} · By: ${by} · Date: ${date}</p></div>
+      </div>
+      <div class="sum-grid">
+        <div class="sum-col">
+          <div class="sum-col-title">Set-wise &amp; Dia-wise</div>
+          <table class="stbl">
+            <thead><tr><th>S.No</th><th>Set</th><th>Dia</th><th>Total L (mm)</th><th>Unit Wt</th><th>Total Wt (kg)</th></tr></thead>
+            <tbody>${t1}</tbody>
+            <tfoot><tr class="grand-row"><td colspan="5" style="text-align:right">Grand Total</td><td><span class="ng">${fmtD(gt1,3)} kg</span></td></tr></tfoot>
+          </table>
+        </div>
+        <div class="sum-col">
+          <div class="sum-col-title">Dia-wise Combined</div>
+          <table class="stbl">
+            <thead><tr><th>S.No</th><th>Dia</th><th>Total Bars</th><th>Total L (mm)</th><th>Unit Wt</th><th>Total Wt (kg)</th></tr></thead>
+            <tbody>${t2}</tbody>
+            <tfoot><tr class="grand-row"><td colspan="5" style="text-align:right">Grand Total</td><td><span class="ng">${fmtD(gt2,3)} kg</span></td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ════════════════════════════════════════
+   SAVE / LOAD SYSTEM
+════════════════════════════════════════ */
+function collectJobData(){
+  // Collect all form values into a plain object
+  const proj={name:gs('projName'),ref:gs('projRef'),by:gs('projBy'),date:gs('projDate')};
+  const setsData=sets.map(s=>{
+    const def=SET_DEFS[s.type];
+    const label=gs(`lbl_${s.id}`);
+    const elements={};
+    def.elements.forEach(el=>{
+      const eid=`${s.id}_${el}`;
+      const isFlight=FLIGHTS.has(el);
+      elements[el]={
+        width:gv(`${s.id}_${el}_w`),
+        len:gv(`${eid}_len`),
+        ...(isFlight?{waistT:gv(`${eid}_waistT`),steps:gv(`${eid}_steps`)}:{})
+      };
+    });
+    const reo={};
+    ['bm_main','bm_dist','tm_main','tm_dist'].forEach(k=>{
+      reo[`${k}_dia`]=gv(`${s.id}_${k}_dia`);
+      reo[`${k}_spc`]=gv(`${s.id}_${k}_spc`);
+      const nosEl=document.getElementById(`${s.id}_${k}_nos`);
+      reo[`${k}_nos`]=nosEl?nosEl.value:'';
+      reo[`${k}_nos_manual`]=nosEl?!!nosEl.dataset.manual:false;
+    });
+    reo.eb_on=document.getElementById(`${s.id}_eb_on`)?.checked||false;
+    reo.eb_dia=gv(`${s.id}_eb_dia`);
+    reo.eb_nos=gv(`${s.id}_eb_nos`);
+    reo.eb_junc=gv(`${s.id}_eb_junc`);
+    reo.cb_dia=gv(`${s.id}_cb_dia`);
+    reo.cb_len=gv(`${s.id}_cb_len`);
+    reo.cb_density=gv(`${s.id}_cb_density`);
+    // partial TM per flight
+    SET_DEFS[s.type].elements.filter(el=>FLIGHTS.has(el)).forEach(el=>{
+      reo[`${el}_tm_partial`]=document.getElementById(`${s.id}_${el}_tm_partial`)?.checked||false;
+    });
+    return {id:s.id,type:s.type,label,code:s.code,elements,reo};
+  });
+  return {proj,sets:setsData,savedAt:new Date().toISOString(),version:2};
+}
+
+function saveJob(){
+  const jobName=gs('projName')||`Job ${new Date().toLocaleDateString('en-IN')}`;
+  const jobs=loadAllJobs();
+  const jobId=`job_${Date.now()}`;
+  const data=collectJobData();
+  data.jobName=jobName;
+  jobs[jobId]={id:jobId,name:jobName,savedAt:data.savedAt,data};
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(jobs));
+  showToast(`✅ Saved: "${jobName}"`);
+}
+
+function loadAllJobs(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch{return {};}
+}
+
+function openJobManager(){
+  renderJobList();
+  document.getElementById('jobModal').classList.add('open');
+}
+function closeJobManager(){document.getElementById('jobModal').classList.remove('open');}
+
+function renderJobList(){
+  const jobs=loadAllJobs();
+  const list=document.getElementById('jobList');
+  const keys=Object.keys(jobs).sort((a,b)=>jobs[b].data.savedAt?.localeCompare(jobs[a].data.savedAt||'')||0);
+  if(!keys.length){list.innerHTML='<p style="color:var(--ink3);text-align:center;padding:24px;font-size:.83rem">No saved jobs yet.<br>Fill in details and click <strong>Save Job</strong>.</p>';return;}
+  list.innerHTML=keys.map(k=>{
+    const j=jobs[k];
+    const dt=j.data.savedAt?new Date(j.data.savedAt).toLocaleString('en-IN'):'—';
+    const nSets=j.data.sets?.length||0;
+    return `<div class="job-item">
+      <div class="job-item-info">
+        <div class="job-item-name">${j.name}</div>
+        <div class="job-item-meta">Saved: ${dt} · ${nSets} set${nSets!==1?'s':''} · Ref: ${j.data.proj?.ref||'—'}</div>
+      </div>
+      <button class="ji-btn ji-open" onclick="loadJob('${k}')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        Open
+      </button>
+      <button class="ji-btn" style="background:var(--amber-lt);color:var(--amber)" onclick="exportJob('${k}')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+        Export
+      </button>
+      <button class="ji-btn ji-del" onclick="deleteJob('${k}')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        Delete
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function loadJob(jobId){
+  const jobs=loadAllJobs();
+  const job=jobs[jobId];
+  if(!job) return;
+  const data=job.data;
+  // clear current sets
+  document.getElementById('setsContainer').innerHTML='';
+  sets=[];setCount={1:0,2:0,3:0};
+
+  // restore proj info
+  sv('projName',data.proj?.name||'');
+  sv('projRef',data.proj?.ref||'');
+  sv('projBy',data.proj?.by||'');
+  sv('projDate',data.proj?.date||'');
+
+  // restore sets
+  data.sets.forEach(sd=>{
+    setCount[sd.type]=(setCount[sd.type]||0)+1;
+    sets.push({id:sd.id,type:sd.type,label:sd.label,code:sd.code});
+    renderSet(sd.id,sd.type,sd.label,sd.code);
+
+    // restore label
+    sv(`lbl_${sd.id}`,sd.label);
+
+    // restore geometry
+    const def=SET_DEFS[sd.type];
+    def.elements.forEach(el=>{
+      const eid=`${sd.id}_${el}`;
+      const edata=sd.elements?.[el]||{};
+      sv(`${sd.id}_${el}_w`,edata.width||1200);
+      sv(`${eid}_len`,edata.len||1200);
+      if(FLIGHTS.has(el)){
+        sv(`${eid}_waistT`,edata.waistT||125);
+        sv(`${eid}_steps`,edata.steps||10);
+      }
+    });
+
+    // restore reo
+    const reo=sd.reo||{};
+    ['bm_main','bm_dist','tm_main','tm_dist'].forEach(k=>{
+      const diaEl=document.getElementById(`${sd.id}_${k}_dia`);
+      if(diaEl) diaEl.value=reo[`${k}_dia`]||diaEl.value;
+      sv(`${sd.id}_${k}_spc`,reo[`${k}_spc`]||'');
+      const nosEl=document.getElementById(`${sd.id}_${k}_nos`);
+      if(nosEl){
+        nosEl.value=reo[`${k}_nos`]||'';
+        if(reo[`${k}_nos_manual`]) nosEl.dataset.manual='true';
+      }
+    });
+    const ebOn=document.getElementById(`${sd.id}_eb_on`);
+    if(ebOn){ebOn.checked=!!reo.eb_on;toggleEB(sd.id);}
+    const ebDiaEl=document.getElementById(`${sd.id}_eb_dia`);
+    if(ebDiaEl) ebDiaEl.value=reo.eb_dia||ebDiaEl.value;
+    sv(`${sd.id}_eb_nos`,reo.eb_nos||2);
+    sv(`${sd.id}_eb_junc`,reo.eb_junc||2);
+    // CB restore
+    const cbDiaEl=document.getElementById(`${sd.id}_cb_dia`);
+    if(cbDiaEl) cbDiaEl.value=reo.cb_dia||12;
+    sv(`${sd.id}_cb_len`,reo.cb_len||1000);
+    sv(`${sd.id}_cb_density`,reo.cb_density||2);
+    // partial TM restore per flight
+    SET_DEFS[sd.type].elements.filter(el=>FLIGHTS.has(el)).forEach(el=>{
+      const chk=document.getElementById(`${sd.id}_${el}_tm_partial`);
+      if(chk) chk.checked=!!reo[`${el}_tm_partial`];
+    });
+    setTimeout(()=>autoCalcSet(sd.id),80);
+  });
+
+  updateBadge();
+  closeJobManager();
+  showTab('builder');
+  showToast(`📂 Loaded: "${job.name}"`);
+}
+
+function deleteJob(jobId){
+  const jobs=loadAllJobs();
+  const name=jobs[jobId]?.name||'this job';
+  if(!confirm(`Delete "${name}"?`)) return;
+  delete jobs[jobId];
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(jobs));
+  renderJobList();
+  showToast(`🗑️ Deleted: "${name}"`);
+}
+
+function exportJob(jobId){
+  const jobs=loadAllJobs();
+  const job=jobs[jobId];
+  if(!job) return;
+  downloadJSON(job,`BBS_${job.name.replace(/\s+/g,'_')}.json`);
+}
+
+function exportAllJobs(){
+  const jobs=loadAllJobs();
+  downloadJSON({exportedAt:new Date().toISOString(),jobs},'BBS_All_Jobs.json');
+}
+
+function downloadJSON(obj,filename){
+  const a=document.createElement('a');
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(obj,null,2));
+  a.download=filename;a.click();
+}
+
+function importJSON(evt){
+  const file=evt.target.files?.[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const parsed=JSON.parse(e.target.result);
+      const jobs=loadAllJobs();
+      // handle both single job and all-jobs export
+      if(parsed.jobs){
+        Object.assign(jobs,parsed.jobs);
+        showToast(`📥 Imported ${Object.keys(parsed.jobs).length} jobs`);
+      } else if(parsed.data){
+        const jobId=`job_${Date.now()}`;
+        jobs[jobId]={id:jobId,name:parsed.name||'Imported Job',savedAt:parsed.savedAt||new Date().toISOString(),data:parsed.data};
+        showToast(`📥 Imported: "${parsed.name||'Imported Job'}"`);
+      }
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(jobs));
+      renderJobList();
+    }catch{showToast('❌ Invalid JSON file','error');}
+  };
+  reader.readAsText(file);
+  evt.target.value='';
+}
+
+/* ════════════════════════════════════════
+   COLLECT ALL BBS ROWS FOR EXPORT
+════════════════════════════════════════ */
+function collectAllBBSRows(){
+  if(!sets.length) return null;
+  const proj={
+    name: gs('projName')||'—',
+    ref:  gs('projRef')||'—',
+    by:   gs('projBy')||'—',
+    date: gs('projDate')||'—',
+  };
+  const allSetRows=[];
+  sets.forEach(s=>{
+    const {id,type,label,code}=s;
+    const def=SET_DEFS[type];
+    const setName=gs(`lbl_${id}`)||label;
+    let totalSpan=0;
+    def.elements.forEach(el=>{ totalSpan+=gv(`${id}_${el}_len`); });
+    const firstW=gv(`${id}_${def.elements[0]}_w`);
+    const rows=buildSetRows(id,code,def,totalSpan,firstW);
+    rows.forEach(r=>allSetRows.push({setName,...r}));
+  });
+  return {proj, rows:allSetRows};
+}
+
+/* ════════════════════════════════════════
+   EXPORT TO EXCEL (.xlsx)
+════════════════════════════════════════ */
+function exportExcel(){
+  const data=collectAllBBSRows();
+  if(!data||!data.rows.length){showToast('⚠️ Generate BBS first','error');return;}
+  const {proj,rows}=data;
+
+  const wb=XLSX.utils.book_new();
+
+  /* ── Sheet 1: Full BBS ── */
+  const bssHeader=['S.No','Set','Bar Mark','Dia (mm)','Cut Length (mm)','No. of Bars','Unit Wt (kg/m)','Total Wt (kg)','Remarks'];
+  const bssData=[
+    [`Project: ${proj.name}`,'','','',`Ref: ${proj.ref}`,'','',`By: ${proj.by}`,''],
+    [`Date: ${proj.date}`],
+    [],
+    bssHeader,
+  ];
+  let sno=1;
+  let currentSet='';
+  rows.forEach(r=>{
+    if(r.setName!==currentSet){
+      if(currentSet) bssData.push([]);
+      bssData.push([`── ${r.setName} ──`]);
+      currentSet=r.setName;
+    }
+    bssData.push([
+      sno++,
+      r.setName,
+      r.barMark,
+      r.dia,
+      Math.round(r.cutLen),
+      r.nos,
+      +r.unitWt.toFixed(4),
+      +r.totalWt.toFixed(3),
+      (r.remarks||'').replace(/\n/g,' | '),
+    ]);
+  });
+  // set total per set
+  const setTotals={};
+  rows.forEach(r=>{
+    if(!setTotals[r.setName]) setTotals[r.setName]=0;
+    setTotals[r.setName]+=r.totalWt;
+  });
+  bssData.push([]);
+  bssData.push(['Set-wise Totals']);
+  Object.entries(setTotals).forEach(([s,t])=>bssData.push(['',s,'','','','','Total',+t.toFixed(3),'']));
+  const grandTotal=rows.reduce((a,r)=>a+r.totalWt,0);
+  bssData.push(['','','','','','','Grand Total',+grandTotal.toFixed(3),'']);
+
+  const ws1=XLSX.utils.aoa_to_sheet(bssData);
+  // column widths
+  ws1['!cols']=[{wch:6},{wch:18},{wch:22},{wch:9},{wch:16},{wch:10},{wch:13},{wch:13},{wch:55}];
+  // style header row (row index 3)
+  XLSX.utils.book_append_sheet(wb,ws1,'BBS Detail');
+
+  /* ── Sheet 2: Dia-wise Summary ── */
+  const byDia={};
+  rows.forEach(r=>{
+    if(!byDia[r.dia]) byDia[r.dia]={nos:0,totalLen:0,totalWt:0};
+    byDia[r.dia].nos+=r.nos;
+    byDia[r.dia].totalLen+=r.cutLen*r.nos;
+    byDia[r.dia].totalWt+=r.totalWt;
+  });
+  const sumData=[
+    [`Project: ${proj.name}`,'','','',''],
+    [`Date: ${proj.date}`,`Ref: ${proj.ref}`,'','',''],
+    [],
+    ['S.No','Dia (mm)','Total Bars','Total Length (mm)','Unit Wt (kg/m)','Total Wt (kg)'],
+  ];
+  let ssno=1;
+  let gTotal=0;
+  Object.entries(byDia).sort((a,b)=>+a[0]-+b[0]).forEach(([dia,d])=>{
+    sumData.push([ssno++,+dia,d.nos,Math.round(d.totalLen),+uw(+dia).toFixed(4),+d.totalWt.toFixed(3)]);
+    gTotal+=d.totalWt;
+  });
+  sumData.push(['','','','','Grand Total',+gTotal.toFixed(3)]);
+  const ws2=XLSX.utils.aoa_to_sheet(sumData);
+  ws2['!cols']=[{wch:6},{wch:10},{wch:12},{wch:18},{wch:16},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Dia-wise Summary');
+
+  /* ── Sheet 3: Set-wise Summary ── */
+  const bySet={};
+  rows.forEach(r=>{
+    if(!bySet[r.setName]) bySet[r.setName]={};
+    const key=r.dia;
+    if(!bySet[r.setName][key]) bySet[r.setName][key]={totalLen:0,totalWt:0,cls:r.barClass};
+    bySet[r.setName][key].totalLen+=r.cutLen*r.nos;
+    bySet[r.setName][key].totalWt+=r.totalWt;
+  });
+  const sw3Data=[
+    [`Project: ${proj.name}`,'','','',''],
+    [],
+    ['S.No','Set','Dia (mm)','Total Length (mm)','Unit Wt (kg/m)','Total Wt (kg)'],
+  ];
+  let s3no=1; let gt3=0;
+  Object.entries(bySet).forEach(([setName,dias])=>{
+    let secTot=0;
+    Object.entries(dias).sort((a,b)=>+a[0]-+b[0]).forEach(([dia,d])=>{
+      sw3Data.push([s3no++,setName,+dia,Math.round(d.totalLen),+uw(+dia).toFixed(4),+d.totalWt.toFixed(3)]);
+      secTot+=d.totalWt; gt3+=d.totalWt;
+    });
+    sw3Data.push(['','',`Sub-total ${setName}`,'','',+secTot.toFixed(3)]);
+  });
+  sw3Data.push(['','','','','Grand Total',+gt3.toFixed(3)]);
+  const ws3=XLSX.utils.aoa_to_sheet(sw3Data);
+  ws3['!cols']=[{wch:6},{wch:20},{wch:10},{wch:18},{wch:16},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws3,'Set-wise Summary');
+
+  const fname=`BBS_${(proj.name||'Staircase').replace(/\s+/g,'_')}_${proj.date.replace(/\//g,'-')}.xlsx`;
+  XLSX.writeFile(wb,fname);
+  showToast(`📊 Excel downloaded: ${fname}`);
+}
+
+/* ════════════════════════════════════════
+   EXPORT TO CSV
+════════════════════════════════════════ */
+function exportCSV(){
+  const data=collectAllBBSRows();
+  if(!data||!data.rows.length){showToast('⚠️ Generate BBS first','error');return;}
+  const {proj,rows}=data;
+
+  const escCSV=v=>{
+    const s=String(v??'');
+    return s.includes(',')||s.includes('"')||s.includes('\n') ? `"${s.replace(/"/g,'""')}"` : s;
+  };
+  const line=arr=>arr.map(escCSV).join(',')+'\r\n';
+
+  let csv='';
+  csv+=line([`Project: ${proj.name}`,`Ref: ${proj.ref}`,`By: ${proj.by}`,`Date: ${proj.date}`]);
+  csv+='\r\n';
+  csv+=line(['S.No','Set','Bar Mark','Dia (mm)','Cut Length (mm)','No. of Bars','Unit Wt (kg/m)','Total Wt (kg)','Remarks']);
+
+  let sno=1;
+  rows.forEach(r=>{
+    csv+=line([
+      sno++,
+      r.setName,
+      r.barMark,
+      r.dia,
+      Math.round(r.cutLen),
+      r.nos,
+      r.unitWt.toFixed(4),
+      r.totalWt.toFixed(3),
+      (r.remarks||'').replace(/\n/g,' | '),
+    ]);
+  });
+  csv+='\r\n';
+
+  // dia-wise summary
+  csv+=line(['--- DIA-WISE SUMMARY ---']);
+  csv+=line(['Dia (mm)','Total Bars','Total Length (mm)','Unit Wt (kg/m)','Total Wt (kg)']);
+  const byDia={};
+  rows.forEach(r=>{
+    if(!byDia[r.dia]) byDia[r.dia]={nos:0,totalLen:0,totalWt:0};
+    byDia[r.dia].nos+=r.nos;
+    byDia[r.dia].totalLen+=r.cutLen*r.nos;
+    byDia[r.dia].totalWt+=r.totalWt;
+  });
+  let gt=0;
+  Object.entries(byDia).sort((a,b)=>+a[0]-+b[0]).forEach(([dia,d])=>{
+    csv+=line([dia,d.nos,Math.round(d.totalLen),uw(+dia).toFixed(4),d.totalWt.toFixed(3)]);
+    gt+=d.totalWt;
+  });
+  csv+=line(['','','','Grand Total',gt.toFixed(3)]);
+
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  const fname=`BBS_${(proj.name||'Staircase').replace(/\s+/g,'_')}_${proj.date.replace(/\//g,'-')}.csv`;
+  a.download=fname; a.click();
+  URL.revokeObjectURL(a.href);
+  showToast(`📄 CSV downloaded: ${fname}`);
+}
+
+/* ── TOAST ── */
+function showToast(msg,type='success'){
+  const colors={success:'#0f6c3a',error:'#991b1b',info:'#1540a0'};
+  const t=document.createElement('div');
+  t.style.cssText=`position:fixed;bottom:24px;right:24px;z-index:999;background:${colors[type]||colors.success};color:#fff;padding:11px 18px;border-radius:8px;font-size:.82rem;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.25);animation:fadeUp .22s ease;font-family:'Outfit',sans-serif;max-width:320px`;
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2800);
+}
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded',()=>{
+  const d=new Date();
+  sv('projDate',`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`);
+  // Start with Set 1 only — add more sets as needed
+  addSet(1);
+});
+</script>
+</body>
+</html>
